@@ -1,0 +1,17 @@
+# 依赖与构建产物：不参与格式化检查
+node_modules/
+out/
+dist/
+dist-*/
+.debug/
+
+# 锁文件由包管理器生成
+pnpm-lock.yaml
+
+# 运行时素材与打包图标
+assets/
+build/
+theme/
+
+# 临时文件
+*.log

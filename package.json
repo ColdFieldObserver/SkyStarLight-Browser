@@ -1,0 +1,48 @@
+{
+  "name": "skystarlight-browser",
+  "productName": "SkyStarLight Browser",
+  "version": "0.1.0",
+  "description": "SkyStarLight Browser - 基于 Electron + Vite + React + TypeScript + Fluent UI 的定制浏览器外壳",
+  "main": "out/main/index.js",
+  "author": "ColdFieldObserver",
+  "license": "MIT",
+  "private": true,
+  "packageManager": "pnpm@12.18.0",
+  "scripts": {
+    "postinstall": "node tools/install-electron.mjs",
+    "dev": "electron-vite dev",
+    "start": "electron-vite preview",
+    "build": "electron-vite build",
+    "typecheck:node": "tsc --noEmit -p tsconfig.node.json",
+    "typecheck:web": "tsc --noEmit -p tsconfig.web.json",
+    "typecheck": "pnpm typecheck:node && pnpm typecheck:web",
+    "lint": "oxlint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "pack": "pnpm build && electron-builder --dir",
+    "dist": "pnpm build && electron-builder --win",
+    "dist:linux": "pnpm build && electron-builder --linux AppImage deb --x64",
+    "icons:fluent": "node tools/extract-fluent.mjs"
+  },
+  "dependencies": {
+    "@fluentui/react-components": "9.75.3",
+    "@griffel/react": "1.7.8",
+    "@iconify/react": "6.0.5",
+    "react": "19.2.9",
+    "react-dom": "19.2.9"
+  },
+  "devDependencies": {
+    "@iconify-json/fluent": "1.2.63",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "electron-vite": "6.0.0",
+    "oxlint": "^1.98.0",
+    "prettier": "^3.10.3",
+    "typescript": "7.1.2",
+    "vite": "8.4.1"
+  }
+}

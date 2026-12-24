@@ -1,0 +1,7 @@
+# Windows 下 isolated 布局曾出现依赖只链一半的问题，统一用扁平 node_modules 布局
+nodeLinker: hoisted
+
+# Electron 45 的 npm 包不再自带 postinstall，二进制由项目根 postinstall 安装
+allowBuilds:
+  electron-winstaller: false
+  '@parcel/watcher': false

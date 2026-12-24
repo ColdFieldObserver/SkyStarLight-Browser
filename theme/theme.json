@@ -1,0 +1,16 @@
+{
+  "name": "SkyStarLight Fluent",
+  "appearance": {
+    "mode": "system"
+  },
+  "search": {
+    "engine": "baidu",
+    "engines": {
+      "baidu": "https://www.baidu.com/s?wd=%s",
+      "bing": "https://www.bing.com/search?q=%s",
+      "google": "https://www.google.com/search?q=%s",
+      "sogou": "https://www.sogou.com/web?query=%s"
+    },
+    "homepage": "skystar://newtab"
+  }
+}

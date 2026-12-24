@@ -1,0 +1,16 @@
+# 依赖与构建产物
+node_modules/
+out/
+dist/
+dist-*/
+*.tsbuildinfo
+
+# 调试与临时文件
+.debug/
+*.log
+*.local
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.vs/
