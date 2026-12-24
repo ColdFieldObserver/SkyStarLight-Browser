@@ -1,0 +1,83 @@
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  FluentProvider,
+  webDarkTheme,
+  webLightTheme,
+  type Theme as FluentTheme,
+} from '@fluentui/react-components';
+import { resolveScheme, type ResolvedScheme } from '@shared/appearance';
+import type { Theme } from '@shared/types';
+
+// ==== 深浅模式：偏好来自 theme.appearance.mode，实际配色由 Fluent UI v9 设计令牌提供 ====
+
+export function useSystemDark(): boolean {
+  const [dark, setDark] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      !!window.matchMedia &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches,
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e: MediaQueryListEvent) => setDark(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  return dark;
+}
+
+export function useResolvedScheme(theme: Theme | null | undefined): ResolvedScheme {
+  const dark = useSystemDark();
+  return resolveScheme(theme ?? null, dark);
+}
+
+export interface AppThemeValue {
+  theme: Theme | null;
+  scheme: ResolvedScheme;
+  fluentTheme: FluentTheme;
+}
+
+const ThemeCtx = createContext<AppThemeValue>({
+  theme: null,
+  scheme: 'light',
+  fluentTheme: webLightTheme,
+});
+
+export function useAppTheme(): AppThemeValue {
+  return useContext(ThemeCtx);
+}
+
+export function AppThemeProvider({
+  theme,
+  children,
+}: {
+  theme?: Theme | null;
+  children: ReactNode;
+}) {
+  const scheme = useResolvedScheme(theme);
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.theme = scheme;
+    root.style.colorScheme = scheme;
+  }, [scheme]);
+  const fluentTheme = scheme === 'dark' ? webDarkTheme : webLightTheme;
+  const value = useMemo<AppThemeValue>(
+    () => ({ theme: theme ?? null, scheme, fluentTheme }),
+    [theme, scheme, fluentTheme],
+  );
+  return (
+    <ThemeCtx.Provider value={value}>
+      <FluentProvider theme={fluentTheme} style={{ height: '100%' }} className="fluent-root">
+        {children}
+      </FluentProvider>
+    </ThemeCtx.Provider>
+  );
+}

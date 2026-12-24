@@ -1,0 +1,27 @@
+/// <reference types="vite/client" />
+import type { PanelPayload, StateSnapshot, Theme, UiCommand } from '@shared/types';
+
+declare global {
+  interface Window {
+    skystar?: {
+      action: <T = unknown>(name: string, payload?: Record<string, unknown>) => Promise<T>;
+      chromeHeight: (h: number) => void;
+      ready: () => void;
+      onState: (fn: (state: StateSnapshot) => void) => () => void;
+      onCommand: (fn: (cmd: UiCommand) => void) => () => void;
+      onTheme: (fn: (theme: Theme) => void) => () => void;
+      platform: string;
+    };
+    skystarPanel?: {
+      onItems: (fn: (payload: PanelPayload) => void) => void;
+      pick: (index: number) => void;
+      close: () => void;
+      rendered: (height: number, seq?: number) => void;
+    };
+    skystarPage?: {
+      onTheme: (fn: (theme: Theme) => void) => () => void;
+    };
+  }
+}
+
+export {};
