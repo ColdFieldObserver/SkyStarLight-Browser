@@ -79,6 +79,11 @@ function isHtml(file: string): boolean {
   return path.extname(file).toLowerCase() === '.html';
 }
 
+// 开发期各入口 HTML 里引用的相对脚本入口（./main.tsx）；兼容写成 .ts 的情况
+function isMainScript(p: string): boolean {
+  return p === '/main.ts' || p === '/main.tsx';
+}
+
 function fileResponse(file: string, dev = false): Response {
   try {
     const st = fs.statSync(file);
@@ -185,18 +190,18 @@ function makeHandler(api: ApiHandler) {
             return proxyDev(devUrl, `/pages/${appPage[1]}.html`);
         }
         // 书签弹窗是独立 HTML，外层地址是 skystar://bookmark/，
-        // 其相对 ./main.ts 会解析到 /main.ts，不能把该 host 的所有请求都返回 HTML。
+        // 其相对 ./main.tsx 会解析到 /main.tsx，不能把该 host 的所有请求都返回 HTML。
         if (host === 'bookmark') {
           if (p === '/' || p === '' || p === '/index.html')
             return proxyDev(devUrl, '/bookmark/index.html');
-          if (p === '/main.ts') return proxyDev(devUrl, '/bookmark/main.ts' + url.search);
+          if (isMainScript(p)) return proxyDev(devUrl, '/bookmark/main.tsx' + url.search);
         }
         if (PAGES.has(host)) {
           if (p === '/' || p === '' || p === `/${host}.html`)
             return proxyDev(devUrl, `/pages/${host}.html`);
-          // 内部页 HTML 的 ./main.ts 是按外层 skystar://<page>/ 解析的，
-          // 必须映射到 Vite root 下的 /pages/main.ts。
-          if (p === '/main.ts') return proxyDev(devUrl, '/pages/main.ts' + url.search);
+          // 内部页 HTML 的 ./main.tsx 是按外层 skystar://<page>/ 解析的，
+          // 必须映射到 Vite root 下的 /pages/main.tsx，否则 Vite 找不到入口直接 404。
+          if (isMainScript(p)) return proxyDev(devUrl, '/pages/main.tsx' + url.search);
         }
         // Vite 模块、HMR、静态资源
         return proxyDev(devUrl, p + url.search);

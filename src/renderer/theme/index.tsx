@@ -57,9 +57,13 @@ export function useAppTheme(): AppThemeValue {
 
 export function AppThemeProvider({
   theme,
+  transparent,
   children,
 }: {
   theme?: Theme | null;
+  // 面板 / 弹窗是透明小窗：FluentProvider 默认会铺一层 colorNeutralBackground1，
+  // 会把卡片四周的透明留边盖成实色，这两类窗口要显式透出桌面
+  transparent?: boolean;
   children: ReactNode;
 }) {
   const scheme = useResolvedScheme(theme);
@@ -75,7 +79,11 @@ export function AppThemeProvider({
   );
   return (
     <ThemeCtx.Provider value={value}>
-      <FluentProvider theme={fluentTheme} style={{ height: '100%' }} className="fluent-root">
+      <FluentProvider
+        theme={fluentTheme}
+        style={{ height: '100%', backgroundColor: transparent ? 'transparent' : undefined }}
+        className="fluent-root"
+      >
         {children}
       </FluentProvider>
     </ThemeCtx.Provider>

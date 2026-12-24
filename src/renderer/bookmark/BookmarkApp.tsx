@@ -310,7 +310,7 @@ export default function BookmarkApp() {
   }, []);
 
   return (
-    <AppThemeProvider theme={theme}>
+    <AppThemeProvider theme={theme} transparent>
       <BookmarkInner />
     </AppThemeProvider>
   );

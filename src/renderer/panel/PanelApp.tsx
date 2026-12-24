@@ -254,7 +254,7 @@ export default function PanelApp() {
 
   if (!payload) return null;
   return (
-    <AppThemeProvider theme={theme}>
+    <AppThemeProvider theme={theme} transparent>
       <PanelInner payload={payload} />
     </AppThemeProvider>
   );
