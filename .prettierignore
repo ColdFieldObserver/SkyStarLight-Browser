@@ -5,8 +5,9 @@ dist/
 dist-*/
 .debug/
 
-# 锁文件由包管理器生成
+# 锁文件与生成的图标子集由脚本产出，不做重排
 pnpm-lock.yaml
+src/renderer/icons/fluent.json
 
 # 运行时素材与打包图标
 assets/

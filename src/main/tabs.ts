@@ -46,7 +46,8 @@ export function viewSourceUrl(url: string): string | null {
 
 export function displayUrl(url: string): string {
   if (!url) return '';
-  if (url === 'skystar://newtab' || url === 'skystar://app/pages/newtab.html') return 'skystar://newtab';
+  if (url === 'skystar://newtab' || url === 'skystar://app/pages/newtab.html')
+    return 'skystar://newtab';
   const internal = /^skystar:\/\/([^/?#]+)\/?$/.exec(url);
   if (internal) return 'skystar://' + internal[1];
   const paged = /^skystar:\/\/app\/pages\/([^/?#]+?)(\.html)?([?#].*)?$/.exec(url);

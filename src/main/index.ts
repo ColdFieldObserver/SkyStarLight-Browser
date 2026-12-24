@@ -105,7 +105,9 @@ async function boot(): Promise<void> {
         // 在外壳里跑 JS（调试按钮点击用：SKYSTAR_EXEC_SHELL）
         if (w && process.env.SKYSTAR_EXEC_SHELL) {
           try {
-            const r: unknown = await w.webContents.executeJavaScript(process.env.SKYSTAR_EXEC_SHELL);
+            const r: unknown = await w.webContents.executeJavaScript(
+              process.env.SKYSTAR_EXEC_SHELL,
+            );
             await new Promise((res) => setTimeout(res, Number(process.env.SKYSTAR_WAIT || 600)));
             const extra = BrowserWindow.getAllWindows().filter(
               (x) => x !== w && x.isVisible(),
