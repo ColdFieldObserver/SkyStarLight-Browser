@@ -1,0 +1,368 @@
+import { app, BrowserWindow, screen, webContents } from 'electron';
+import path from 'node:path';
+import * as debug from './debug';
+import { TabManager } from './tabs';
+import * as settings from './store/settings';
+import * as bookmarks from './store/bookmarks';
+import * as sessionMod from './session';
+import * as appearance from './appearance';
+import type { StateSnapshot, ToolbarExtension, WindowState } from '@shared/types';
+import { APP_NAME, APP_SHORT_NAME } from '@shared/constants';
+
+// 多窗口：普通窗口 + 无痕窗口各自一套标签，统一在 records 里管
+interface WindowRecord {
+  id: number;
+  win: BrowserWindow;
+  incognito: boolean;
+  chromeHeight: number;
+  tabs: TabManager | null;
+  extensions: ToolbarExtension[];
+  stateTimer: NodeJS.Timeout | null;
+  boundsTimer: NodeJS.Timeout | null;
+}
+
+const records = new Map<number, WindowRecord>();
+let activeId: number | null = null;
+let seq = 0;
+let ctx: WindowRecord | null = null; // 处理某个窗口发来的 IPC 时，临时指向那个窗口
+
+export function current(): WindowRecord | null {
+  if (ctx) return ctx;
+  if (activeId && records.has(activeId)) return records.get(activeId) as WindowRecord;
+  const first = records.values().next();
+  return first.done ? null : first.value;
+}
+
+export function recordOf(wc: Electron.WebContents): WindowRecord | null {
+  for (const r of records.values()) {
+    if (r.win && !r.win.isDestroyed() && r.win.webContents === wc) return r;
+  }
+  return null;
+}
+
+export function getMainWindow(): BrowserWindow | null {
+  const r = current();
+  return r && !r.win.isDestroyed() ? r.win : null;
+}
+
+export function getTabs(): TabManager | null {
+  const r = current();
+  return r ? r.tabs : null;
+}
+
+export function layout(rec?: WindowRecord | null): void {
+  const r = rec || current();
+  if (!r || r.win.isDestroyed() || !r.tabs) return;
+  const [w, h] = r.win.getContentSize();
+  // 横向标签栏 + 系统窗口外框：内容层从外壳底部开始，铺满窗口宽度
+  r.tabs.layout({
+    x: 0,
+    y: r.chromeHeight,
+    width: Math.max(1, w),
+    height: Math.max(1, h - r.chromeHeight),
+  });
+}
+
+function snapshot(rec: WindowRecord): StateSnapshot {
+  const theme = settings.getTheme();
+  return {
+    tabs: rec.tabs ? rec.tabs.serialize() : [],
+    activeId: rec.tabs ? rec.tabs.activeId : null,
+    maximized: !rec.win.isDestroyed() && rec.win.isMaximized(),
+    fullscreen: !rec.win.isDestroyed() && rec.win.isFullScreen(),
+    bookmarked: rec.tabs ? rec.tabs.activeBookmarked : false,
+    showBookmarksBar: !!settings.getSetting('showBookmarksBar'),
+    bookmarks: bookmarks.list(),
+    incognito: !!rec.incognito,
+    extensions: rec.extensions || [],
+    theme,
+  };
+}
+
+export function scheduleState(rec?: WindowRecord | null): void {
+  const r = rec || current();
+  if (!r) return;
+  if (r.stateTimer) return;
+  r.stateTimer = setTimeout(() => {
+    if (!r) return;
+    r.stateTimer = null;
+    if (!r.win || r.win.isDestroyed()) return;
+    if (r.win.webContents.isDestroyed()) return;
+    const snap = snapshot(r);
+    // 原生外框底色跟着当前深浅模式的底色走，避免窗口边缘与页面底色不一致
+    const bg = appearance.background();
+    if (r.win.getBackgroundColor() !== bg) r.win.setBackgroundColor(bg);
+    // 窗口标题跟着当前标签页走（自绘标题栏看不到，但任务栏、Alt+Tab、任务管理器都用它）
+    const active = r.tabs ? r.tabs.active : null;
+    const name = (active && (active.title || active.display)) || '新标签页';
+    const title = (r.incognito ? `${APP_NAME}（无痕）` : APP_NAME) + ' - ' + name;
+    if (r.win.getTitle() !== title) r.win.setTitle(title);
+    if (debug.enabled)
+      console.log('[state] send', r.id, 'tabs=' + snap.tabs.length, 'active=' + snap.activeId);
+    r.win.webContents.send('ui:state', snap);
+  }, 16);
+}
+
+// 主题变更或系统深浅色切换时，所有窗口都要重新推状态
+export function scheduleAll(): void {
+  for (const r of records.values()) scheduleState(r);
+}
+
+// 主题写入后推给所有 skystar:// 页面（内部页 / 书签弹窗）；外站页面既不接收，预加载也不会向它们暴露桥
+export function broadcastTheme(): void {
+  const theme = settings.getTheme();
+  for (const wc of webContents.getAllWebContents()) {
+    if (wc.isDestroyed()) continue;
+    let url = '';
+    try {
+      url = wc.getURL();
+    } catch {
+      continue;
+    }
+    if (!url.startsWith('skystar://')) continue;
+    try {
+      wc.send('page:theme', theme);
+    } catch {
+      /* 视图可能正在销毁 */
+    }
+  }
+}
+
+function saveBounds(rec?: WindowRecord | null): void {
+  const r = rec || current();
+  if (!r || !r.win || r.win.isDestroyed() || r.incognito) return;
+  const b = r.win.getBounds();
+  settings.setWindowState({
+    width: b.width,
+    height: b.height,
+    x: b.x,
+    y: b.y,
+    maximized: r.win.isMaximized(),
+  });
+}
+
+function saveBoundsDebounced(rec?: WindowRecord | null): void {
+  const r = rec || current();
+  if (!r) return;
+  if (r.boundsTimer) clearTimeout(r.boundsTimer);
+  r.boundsTimer = setTimeout(() => saveBounds(r), 500);
+}
+
+export function createWindow(opts: { incognito?: boolean; startUrl?: string } = {}): BrowserWindow {
+  const incognito = !!opts.incognito;
+  const saved: Partial<WindowState> = incognito ? {} : settings.getSetting('window') || {};
+  let x = typeof saved.x === 'number' ? saved.x : undefined;
+  let y = typeof saved.y === 'number' ? saved.y : undefined;
+  const width = Math.max(900, saved.width || 1280);
+  const height = Math.max(560, saved.height || 820);
+
+  if (x !== undefined && y !== undefined) {
+    const ok = screen.getAllDisplays().some((d) => {
+      const a = d.workArea;
+      return (
+        x! >= a.x - 60 && x! <= a.x + a.width - 120 && y! >= a.y - 20 && y! <= a.y + a.height - 120
+      );
+    });
+    if (!ok) {
+      x = undefined;
+      y = undefined;
+    }
+  }
+
+  const win = new BrowserWindow({
+    width: incognito ? Math.min(width, 1200) : width,
+    height: incognito ? Math.min(height, 800) : height,
+    x: incognito ? undefined : x,
+    y: incognito ? undefined : y,
+    minWidth: 900,
+    minHeight: 560,
+    // 保留系统窗口外框（非 frame:false），通过 hidden 标题栏隐藏系统标题栏，
+    // 只显示自绘按钮；最大化/最小化/贴靠都走 Windows 原生动画。
+    frame: true,
+    titleBarStyle: 'hidden',
+    transparent: false,
+    backgroundColor: appearance.background(),
+    show: false,
+    hasShadow: true,
+    icon: path.join(app.getAppPath(), 'assets', 'brand', 'skystar.png'),
+    title: incognito ? `${APP_SHORT_NAME} · 无痕` : APP_NAME,
+    webPreferences: {
+      preload: path.join(__dirname, '../preload/shell.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      spellcheck: false,
+      devTools: true,
+    },
+  });
+
+  const rec: WindowRecord = {
+    id: ++seq,
+    win,
+    incognito,
+    chromeHeight: 116,
+    tabs: null,
+    extensions: [],
+    stateTimer: null,
+    boundsTimer: null,
+  };
+  records.set(rec.id, rec);
+  activeId = rec.id;
+
+  win.loadURL('skystar://app/shell/index.html');
+
+  rec.tabs = new TabManager(win, {
+    partition: incognito ? sessionMod.INCOGNITO_PARTITION : sessionMod.PERSIST,
+    recordHistory: !incognito,
+  });
+  rec.tabs.changed = () => scheduleState(rec);
+
+  win.once('ready-to-show', () => {
+    rec.tabs?.raise();
+    // 自动化测试（截图/执行 JS）时把窗口挪到屏幕外面、只 showInactive：
+    // 不抢焦点也不挡人，但窗口算"可见"，WebContentsView 才能截到图
+    const testing =
+      !process.env.SKYSTAR_SHOW &&
+      !!(
+        process.env.SKYSTAR_SHOT ||
+        process.env.SKYSTAR_SHOT_PAGE ||
+        process.env.SKYSTAR_SHOT_MENU ||
+        process.env.SKYSTAR_EXEC_SHELL
+      );
+    if (testing) {
+      const b = win.getBounds();
+      win.setBounds({ x: -4000, y: 60, width: b.width, height: b.height });
+      win.showInactive();
+      return;
+    }
+    win.show();
+    if (!incognito && saved.maximized) win.maximize();
+  });
+
+  win.on('focus', () => {
+    activeId = rec.id;
+  });
+  const relayout = () => {
+    layout(rec);
+    scheduleState(rec);
+  };
+  win.on('maximize', relayout);
+  win.on('unmaximize', relayout);
+  win.on('enter-full-screen', relayout);
+  win.on('leave-full-screen', relayout);
+  win.on('resize', () => {
+    layout(rec);
+    saveBoundsDebounced(rec);
+  });
+  win.on('move', () => saveBoundsDebounced(rec));
+  win.on('close', () => {
+    if (rec.tabs) rec.tabs.quitting = true;
+    saveBounds(rec);
+    settings.flush();
+  });
+  win.on('closed', () => {
+    records.delete(rec.id);
+    if (activeId === rec.id) {
+      const next = records.values().next();
+      activeId = next.done ? null : next.value.id;
+    }
+  });
+
+  win.webContents.on('did-finish-load', () => {
+    rec.tabs?.raise();
+    scheduleState(rec);
+  });
+  debug.logConsole(win.webContents, incognito ? 'shell-incog' : 'shell');
+
+  const home = settings.getSetting('homepage') || 'skystar://newtab';
+  rec.tabs.create({ url: opts.startUrl || home });
+  win.webContents.once('did-finish-load', () => {
+    if (incognito) rec.extensions = [];
+  });
+  return win;
+}
+
+export function createMainWindow(startUrl?: string): BrowserWindow {
+  return createWindow({ startUrl });
+}
+
+export function createIncognitoWindow(startUrl?: string): BrowserWindow {
+  return createWindow({ incognito: true, startUrl });
+}
+
+export function openInternal(name: string, rec?: WindowRecord | null): void {
+  const r = rec || current();
+  if (!r || !r.tabs) return;
+  const url = 'skystar://' + (name === 'newtab' ? 'newtab' : name) + '/';
+  const exist = r.tabs.tabs.find((t) => t.url === url || t.url === url.slice(0, -1));
+  if (exist) {
+    r.tabs.activate(exist.id);
+    return;
+  }
+  r.tabs.create({ url, activate: true });
+}
+
+export function focusMain(argv: string[]): void {
+  const r = current();
+  if (!r || r.win.isDestroyed()) {
+    createMainWindow();
+    return;
+  }
+  if (r.win.isMinimized()) r.win.restore();
+  r.win.show();
+  r.win.focus();
+  const urlArg = (argv || []).find((a) => /^https?:\/\//i.test(a));
+  if (urlArg && r.tabs) r.tabs.create({ url: urlArg, activate: true });
+}
+
+export function setChromeHeight(h: number, wc?: Electron.WebContents): void {
+  const rec = wc ? recordOf(wc) : current();
+  if (!rec) return;
+  const next = Math.max(40, Math.round(h));
+  if (Math.abs(next - rec.chromeHeight) < 1) return;
+  rec.chromeHeight = next;
+  layout(rec);
+}
+
+export function toggleMaximize(rec?: WindowRecord | null): void {
+  const r = rec || current();
+  if (!r || r.win.isDestroyed()) return;
+  if (r.win.isMaximized()) r.win.unmaximize();
+  else r.win.maximize();
+}
+
+export function minimize(rec?: WindowRecord | null): void {
+  const r = rec || current();
+  if (r && !r.win.isDestroyed()) r.win.minimize();
+}
+
+export function closeWindow(rec?: WindowRecord | null): void {
+  const r = rec || current();
+  if (r && !r.win.isDestroyed()) r.win.close();
+}
+
+export function withContext<T>(rec: WindowRecord | null, fn: () => T): T {
+  ctx = rec || null;
+  try {
+    return fn();
+  } finally {
+    ctx = null;
+  }
+}
+
+export function recordCount(): number {
+  return records.size;
+}
+
+export function setExtensions(list: ToolbarExtension[]): void {
+  for (const r of records.values()) {
+    r.extensions = list || [];
+    scheduleState(r);
+  }
+}
+
+export function allRecords(): WindowRecord[] {
+  return Array.from(records.values());
+}
+
+export type { WindowRecord };
