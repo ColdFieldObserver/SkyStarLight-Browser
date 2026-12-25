@@ -8,11 +8,11 @@ import {
 } from 'react';
 import {
   FluentProvider,
-  webDarkTheme,
   webLightTheme,
   type Theme as FluentTheme,
 } from '@fluentui/react-components';
 import { resolveScheme, type ResolvedScheme } from '@shared/appearance';
+import { accentTheme } from './accent';
 import type { Theme } from '@shared/types';
 
 // ==== 深浅模式：偏好来自 theme.appearance.mode，实际配色由 Fluent UI v9 设计令牌提供 ====
@@ -72,7 +72,9 @@ export function AppThemeProvider({
     root.dataset.theme = scheme;
     root.style.colorScheme = scheme;
   }, [scheme]);
-  const fluentTheme = scheme === 'dark' ? webDarkTheme : webLightTheme;
+  // 强调色只替换 Fluent 品牌色阶；默认色直接复用 webLightTheme / webDarkTheme
+  const accent = theme?.appearance?.accent;
+  const fluentTheme = useMemo(() => accentTheme(scheme, accent), [scheme, accent]);
   const value = useMemo<AppThemeValue>(
     () => ({ theme: theme ?? null, scheme, fluentTheme }),
     [theme, scheme, fluentTheme],

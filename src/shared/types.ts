@@ -2,8 +2,12 @@
 
 export type AppearanceMode = 'system' | 'light' | 'dark';
 
+export type TabLayout = 'horizontal' | 'vertical';
+
 export interface ThemeAppearance {
   mode: AppearanceMode;
+  // 强调色（#rrggbb）：只重建 Fluent 品牌色令牌，中性色与状态色不变
+  accent: string;
 }
 
 export interface ThemeSearch {
@@ -12,7 +16,7 @@ export interface ThemeSearch {
   homepage?: string;
 }
 
-// 主题只保留深浅模式与搜索引擎配置；视觉样式由 Fluent UI v9 设计令牌统一提供
+// 主题只保留深浅模式、强调色与搜索引擎配置；其余视觉样式由 Fluent UI v9 设计令牌统一提供
 export interface Theme {
   name: string;
   appearance: ThemeAppearance;
@@ -40,6 +44,9 @@ export interface Settings {
   enableExtensions: boolean;
   sleepTabs: boolean;
   sleepMinutes: number;
+  // 标签栏布局：横向顶部（默认）/ 纵向左侧全高侧栏
+  tabLayout: TabLayout;
+  sidebarWidth: number;
   searchEngines?: Record<string, string>;
   permissionRules?: Record<string, Record<string, boolean>>;
   window: WindowState;
@@ -119,6 +126,8 @@ export interface StateSnapshot {
   fullscreen: boolean;
   bookmarked: boolean;
   showBookmarksBar: boolean;
+  tabLayout: TabLayout;
+  sidebarWidth: number;
   bookmarks: Bookmark[];
   incognito: boolean;
   extensions: ToolbarExtension[];

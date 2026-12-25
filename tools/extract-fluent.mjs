@@ -67,6 +67,7 @@ const NAMES = [
   'minimize',
   'more-horizontal',
   'navigation',
+  'panel-left',
   'paperclip',
   'paint-bucket',
   'paste',

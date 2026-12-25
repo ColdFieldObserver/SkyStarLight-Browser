@@ -9,6 +9,7 @@ import * as appearance from './appearance';
 import * as status from './status';
 import type { StateSnapshot, ToolbarExtension, WindowState } from '@shared/types';
 import { APP_NAME, APP_SHORT_NAME, isSettingsSection, settingsSectionUrl } from '@shared/constants';
+import { normalizeSidebarWidth, normalizeTabLayout } from '@shared/layout';
 
 // 多窗口：普通窗口 + 无痕窗口各自一套标签，统一在 records 里管
 interface WindowRecord {
@@ -16,6 +17,8 @@ interface WindowRecord {
   win: BrowserWindow;
   incognito: boolean;
   chromeHeight: number;
+  // 纵向标签栏占掉的左侧宽度：内容视图要跟着右移，横向模式下为 0
+  sideWidth: number;
   tabs: TabManager | null;
   extensions: ToolbarExtension[];
   stateTimer: NodeJS.Timeout | null;
@@ -67,11 +70,12 @@ export function layout(rec?: WindowRecord | null): void {
   const r = rec || current();
   if (!r || r.win.isDestroyed() || !r.tabs) return;
   const [w, h] = r.win.getContentSize();
-  // 横向标签栏 + 系统窗口外框：内容层从外壳底部开始，铺满窗口宽度
+  // 横向标签栏：内容层从外壳底部开始铺满宽度；纵向标签栏：左侧让出侧栏宽度，其余不变
+  const side = Math.max(0, Math.round(r.sideWidth || 0));
   r.tabs.layout({
-    x: 0,
+    x: side,
     y: r.chromeHeight,
-    width: Math.max(1, w),
+    width: Math.max(1, w - side),
     height: Math.max(1, h - r.chromeHeight),
   });
   // 内容区尺寸或顶部外框变化时，可见的链接气泡跟着贴到新的左下角
@@ -87,6 +91,8 @@ function snapshot(rec: WindowRecord): StateSnapshot {
     fullscreen: !rec.win.isDestroyed() && rec.win.isFullScreen(),
     bookmarked: rec.tabs ? rec.tabs.activeBookmarked : false,
     showBookmarksBar: !!settings.getSetting('showBookmarksBar'),
+    tabLayout: normalizeTabLayout(settings.getSetting('tabLayout')),
+    sidebarWidth: normalizeSidebarWidth(settings.getSetting('sidebarWidth')),
     bookmarks: bookmarks.list(),
     incognito: !!rec.incognito,
     extensions: rec.extensions || [],
@@ -216,6 +222,7 @@ export function createWindow(opts: { incognito?: boolean; startUrl?: string } = 
     win,
     incognito,
     chromeHeight: 116,
+    sideWidth: 0,
     tabs: null,
     extensions: [],
     stateTimer: null,
@@ -358,12 +365,19 @@ export function focusMain(argv: string[]): void {
   if (urlArg && r.tabs) r.tabs.create({ url: urlArg, activate: true });
 }
 
-export function setChromeHeight(h: number, wc?: Electron.WebContents): void {
+export function setChromeHeight(h: number, side?: number, wc?: Electron.WebContents): void {
   const rec = wc ? recordOf(wc) : current();
   if (!rec) return;
   const next = Math.max(40, Math.round(h));
-  if (Math.abs(next - rec.chromeHeight) < 1) return;
+  const nextSide =
+    typeof side === 'number' && Number.isFinite(side)
+      ? Math.max(0, Math.round(side))
+      : rec.sideWidth;
+  if (Math.abs(next - rec.chromeHeight) < 1 && nextSide === rec.sideWidth) return;
   rec.chromeHeight = next;
+  rec.sideWidth = nextSide;
+  status.setSideOffset(rec.win, nextSide);
+  if (debug.enabled) console.log('[layout]', rec.id, 'chrome=' + next, 'side=' + nextSide);
   layout(rec);
 }
 

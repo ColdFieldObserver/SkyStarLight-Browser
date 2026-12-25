@@ -22,6 +22,7 @@ import { AppThemeProvider } from '@/theme';
 import { UiIcon } from '@/icons/UiIcon';
 import type { Bookmark, StateSnapshot, SuggestItem, TabInfo, UiCommand } from '@shared/types';
 import { isSettingsSection } from '@shared/constants';
+import { normalizeSidebarWidth } from '@shared/layout';
 
 const api = window.skystar!;
 
@@ -256,6 +257,101 @@ const useStyles = makeStyles({
     flex: '0 1 120px',
     minWidth: '12px',
     height: '100%',
+  },
+
+  // ==== 纵向标签栏：左侧全高侧栏，标题栏与内容区整体右移 ====
+  vsidebar: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    zIndex: 8,
+    display: 'flex',
+    flexDirection: 'column',
+    minWidth: 0,
+    padding: '6px 8px 8px',
+    backgroundColor: tokens.colorNeutralBackground2,
+    borderRight: `1px solid ${tokens.colorNeutralStroke2}`,
+    boxSizing: 'border-box',
+  },
+  vsideHead: {
+    flex: '0 0 auto',
+    display: 'flex',
+    alignItems: 'center',
+    columnGap: '4px',
+    height: '34px',
+    paddingBottom: '4px',
+  },
+  vnewTab: {
+    width: '30px',
+    minWidth: '30px',
+    height: '30px',
+    padding: 0,
+  },
+  vinco: { marginTop: 0, marginLeft: 0 },
+  vtabs: {
+    flex: '1 1 auto',
+    minHeight: 0,
+    display: 'flex',
+    flexDirection: 'column',
+    rowGap: '2px',
+    overflowY: 'auto',
+    overflowX: 'hidden',
+    padding: '2px',
+    margin: '0 -2px',
+    scrollbarWidth: 'none',
+    '::-webkit-scrollbar': { display: 'none' },
+  },
+  vtab: {
+    position: 'relative',
+    flex: '0 0 auto',
+    width: '100%',
+    minWidth: 0,
+    height: '34px',
+    display: 'flex',
+    alignItems: 'center',
+    columnGap: '8px',
+    padding: '0 4px 0 10px',
+    borderRadius: tokens.borderRadiusMedium,
+    color: tokens.colorNeutralForeground2,
+    fontSize: '12.5px',
+    cursor: 'default',
+    transitionProperty: 'background-color, color',
+    transitionDuration: tokens.durationFaster,
+    ':hover': {
+      backgroundColor: tokens.colorNeutralBackground2Hover,
+      color: tokens.colorNeutralForeground1,
+    },
+    '@media (prefers-reduced-motion: reduce)': { transitionDuration: '0ms' },
+  },
+  // 选中态：浅底卡片 + 左侧 3px 强调色竖条（与设置侧栏、Win11 Fluent 导航一致）
+  vtabActive: {
+    backgroundColor: tokens.colorNeutralBackground1,
+    color: tokens.colorNeutralForeground1,
+    fontWeight: tokens.fontWeightSemibold,
+    boxShadow: tokens.shadow2,
+    '::before': {
+      content: '""',
+      position: 'absolute',
+      left: '3px',
+      top: '7px',
+      bottom: '7px',
+      width: '3px',
+      borderRadius: '2px',
+      backgroundColor: tokens.colorBrandStroke1,
+    },
+    ':hover': {
+      backgroundColor: tokens.colorNeutralBackground1,
+      color: tokens.colorNeutralForeground1,
+    },
+  },
+  vtabTitle: {
+    flex: '1 1 auto',
+    minWidth: 0,
+    overflow: 'hidden',
+    whiteSpace: 'nowrap',
+    textOverflow: 'ellipsis',
+    lineHeight: '16px',
   },
 
   // 窗口控制按钮
@@ -541,7 +637,13 @@ export function ShellApp() {
   const copyTimerRef = useRef<number | null>(null);
   const statHideRef = useRef<number | null>(null);
   const suggestTimerRef = useRef<number | null>(null);
-  const dragRef = useRef<{ id: number; startX: number; moved: boolean } | null>(null);
+  const dragRef = useRef<{
+    id: number;
+    startX: number;
+    startY: number;
+    moved: boolean;
+  } | null>(null);
+  const verticalRef = useRef(false);
 
   stateRef.current = state;
   addrEditingRef.current = addrEditing;
@@ -549,6 +651,11 @@ export function ShellApp() {
   findOpenRef.current = findOpen;
   suggestItemsRef.current = suggestItems;
   suggestIndexRef.current = suggestIndex;
+
+  // ==== 标签栏布局：横向顶部（默认）/ 纵向左侧侧栏 ====
+  const vertical = state?.tabLayout === 'vertical';
+  const sidebarWidth = normalizeSidebarWidth(state?.sidebarWidth);
+  verticalRef.current = vertical;
 
   const tabs = state?.tabs || [];
   const activeTab = useMemo(
@@ -809,11 +916,14 @@ export function ShellApp() {
     if (findText) api.action('page.find', { text: findText, forward, findNext: true });
   };
 
-  // ==== 标签栏横向滚动 ====
+  // ==== 标签栏滚动（横向：左右翻页按钮 + 滚轮；纵向：原生竖向滚动） ====
 
   const updateTabScroll = useCallback((): void => {
     const el = tabsRef.current;
-    if (!el) return;
+    if (!el || verticalRef.current) {
+      setTabScroll((prev) => (prev.left || prev.right ? { left: false, right: false } : prev));
+      return;
+    }
     const left = el.scrollLeft > 1;
     const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
     setTabScroll((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
@@ -821,7 +931,7 @@ export function ShellApp() {
 
   const scrollTabs = useCallback((dir: -1 | 1): void => {
     const el = tabsRef.current;
-    if (!el) return;
+    if (!el || verticalRef.current) return;
     const step = Math.max(180, Math.round(el.clientWidth * 0.7));
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     el.scrollBy({ left: dir * step, behavior: reduce ? 'auto' : 'smooth' });
@@ -834,7 +944,7 @@ export function ShellApp() {
     const ro = new ResizeObserver(() => updateTabScroll());
     ro.observe(el);
     return () => ro.disconnect();
-  }, [updateTabScroll, tabs.length]);
+  }, [updateTabScroll, tabs.length, vertical]);
 
   // 切到可见区域外的标签时瞬时滚入，避免翻页按钮与激活标签脱节
   useEffect(() => {
@@ -844,15 +954,19 @@ export function ShellApp() {
     if (!active) return;
     const er = el.getBoundingClientRect();
     const ar = active.getBoundingClientRect();
-    if (ar.left < er.left) el.scrollLeft -= er.left - ar.left + 4;
+    if (verticalRef.current) {
+      if (ar.top < er.top) el.scrollTop -= er.top - ar.top + 6;
+      else if (ar.bottom > er.bottom) el.scrollTop += ar.bottom - er.bottom + 6;
+    } else if (ar.left < er.left) el.scrollLeft -= er.left - ar.left + 4;
     else if (ar.right > er.right) el.scrollLeft += ar.right - er.right + 4;
     updateTabScroll();
-  }, [state?.activeId, tabs.length, updateTabScroll]);
+  }, [state?.activeId, tabs.length, updateTabScroll, vertical]);
 
-  // 竖向滚轮在标签栏上直接横向翻动；非 passive 监听才能阻止页面滚动
+  // 横向：竖向滚轮在标签栏上直接横向翻动；非 passive 监听才能阻止页面滚动。
+  // 纵向：交给列表原生滚轮滚动。
   useEffect(() => {
     const el = tabsRef.current;
-    if (!el) return;
+    if (!el || vertical) return;
     const onWheel = (e: WheelEvent): void => {
       if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
       e.preventDefault();
@@ -860,7 +974,7 @@ export function ShellApp() {
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, []);
+  }, [vertical]);
 
   // ==== 高度同步 ====
 
@@ -886,8 +1000,9 @@ export function ShellApp() {
 
   const suggestH = suggestOpen ? suggestItems.length * SUGGEST_ITEM_H + SUGGEST_PAD : 0;
   useEffect(() => {
-    api.chromeHeight(Math.max(40, Math.round(bandH + suggestH)));
-  }, [bandH, suggestH]);
+    // 纵向模式把侧栏宽度一起上报，主进程据此把网页视图右移，避免被侧栏盖住
+    api.chromeHeight(Math.max(40, Math.round(bandH + suggestH)), vertical ? sidebarWidth : 0);
+  }, [bandH, suggestH, vertical, sidebarWidth]);
 
   // 打开建议时记录下拉位置（相对窗口）；地址栏本身由 flex 铺满中间区域
   useLayoutEffect(() => {
@@ -902,7 +1017,7 @@ export function ShellApp() {
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, [suggestOpen, bandH]);
+  }, [suggestOpen, bandH, vertical, sidebarWidth]);
 
   // ==== 工具栏 / 窗口动作 ====
 
@@ -965,14 +1080,16 @@ export function ShellApp() {
   const onTabPointerDown = (t: TabInfo, e: ReactPointerEvent<HTMLDivElement>): void => {
     if (e.button !== 0) return;
     if ((e.target as HTMLElement).closest('[data-tab-close]')) return;
-    dragRef.current = { id: t.id, startX: e.clientX, moved: false };
+    dragRef.current = { id: t.id, startX: e.clientX, startY: e.clientY, moved: false };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
 
   const onTabPointerMove = (t: TabInfo, e: ReactPointerEvent<HTMLDivElement>): void => {
     const drag = dragRef.current;
     if (!drag || drag.id !== t.id) return;
-    if (!drag.moved && Math.abs(e.clientX - drag.startX) < 5) return;
+    const verticalDrag = verticalRef.current;
+    const movedDist = verticalDrag ? e.clientY - drag.startY : e.clientX - drag.startX;
+    if (!drag.moved && Math.abs(movedDist) < 5) return;
     if (!drag.moved) {
       drag.moved = true;
       setDraggingId(t.id);
@@ -984,8 +1101,9 @@ export function ShellApp() {
     let target = current;
     for (let i = 0; i < siblings.length; i++) {
       const r = siblings[i].getBoundingClientRect();
-      const mid = r.left + r.width / 2;
-      if (e.clientX < mid) {
+      const mid = verticalDrag ? r.top + r.height / 2 : r.left + r.width / 2;
+      const pos = verticalDrag ? e.clientY : e.clientX;
+      if (pos < mid) {
         target = i;
         break;
       }
@@ -1028,122 +1146,163 @@ export function ShellApp() {
       : 'fluent:globe-16-regular';
   const reloadIcon = loading ? 'fluent:dismiss-20-regular' : 'fluent:arrow-clockwise-20-regular';
 
+  // 标签项：横向（标题栏）与纵向（左侧栏）共用同一份结构，只换外框与选中样式
+  const renderTab = (t: TabInfo, inSidebar: boolean) => {
+    const active = t.id === state?.activeId;
+    return (
+      <div
+        key={t.id}
+        data-tab
+        role="tab"
+        aria-selected={active}
+        tabIndex={-1}
+        className={mergeClasses(
+          inSidebar ? s.vtab : s.tab,
+          active ? (inSidebar ? s.vtabActive : s.tabActive) : undefined,
+          t.sleeping ? s.tabSleeping : undefined,
+          draggingId === t.id ? s.tabDragging : undefined,
+        )}
+        title={t.sleeping ? '（休眠中，点一下唤醒）' + (t.title || '') : t.title || ''}
+        onClick={() => tabClick(t)}
+        onAuxClick={(e) => onTabAuxClick(t, e)}
+        onContextMenu={(e) => onTabContextMenu(t, e)}
+        onPointerDown={(e) => onTabPointerDown(t, e)}
+        onPointerMove={(e) => onTabPointerMove(t, e)}
+        onPointerUp={onTabPointerEnd}
+        onPointerCancel={onTabPointerEnd}
+      >
+        {hasFavicon(t) ? (
+          <img
+            className={s.tabFav}
+            src={t.favicon || ''}
+            alt=""
+            draggable={false}
+            onError={() => markFaviconError(t.favicon)}
+          />
+        ) : (
+          <span className={s.tabFav}>
+            <UiIcon icon={tabFluentIcon(t)} width={15} height={15} />
+          </span>
+        )}
+        <span className={inSidebar ? s.vtabTitle : s.tabTitle}>{t.title || '新标签页'}</span>
+        <button
+          type="button"
+          data-tab-close
+          aria-label="关闭标签页"
+          className={s.tabClose}
+          onClick={(e) => {
+            e.stopPropagation();
+            api.action('tab.close', { id: t.id });
+          }}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <UiIcon icon="fluent:dismiss-16-regular" width={12} height={12} />
+        </button>
+      </div>
+    );
+  };
+
   return (
     <AppThemeProvider theme={state?.theme}>
-      <div className={s.shell} data-maximized={state?.maximized ? 'true' : 'false'}>
-        <div ref={bandRef} className={s.band}>
-          {/* ==== 标题栏：横向标签栏 + 窗口按钮 ==== */}
-          <div className={mergeClasses(s.titlebar, 'drag')} onDoubleClick={onTitlebarDblClick}>
-            <div className={s.tabstrip}>
-              <div className={mergeClasses(s.tabsArea, 'no-drag')}>
-                {tabScroll.left ? (
-                  <Tooltip content="向左翻页" relationship="label">
-                    <button
-                      type="button"
-                      className={mergeClasses(s.scrollBtn, s.scrollLeft)}
-                      aria-label="向左翻页"
-                      onClick={() => scrollTabs(-1)}
-                    >
-                      <UiIcon icon="fluent:chevron-left-16-regular" width={16} height={16} />
-                    </button>
-                  </Tooltip>
-                ) : null}
-                <div
-                  ref={tabsRef}
-                  className={s.tabs}
-                  role="tablist"
-                  aria-label="标签页"
-                  onScroll={updateTabScroll}
-                >
-                  {tabs.map((t) => {
-                    const active = t.id === state?.activeId;
-                    return (
-                      <div
-                        key={t.id}
-                        data-tab
-                        role="tab"
-                        aria-selected={active}
-                        tabIndex={-1}
-                        className={mergeClasses(
-                          s.tab,
-                          active ? s.tabActive : undefined,
-                          t.sleeping ? s.tabSleeping : undefined,
-                          draggingId === t.id ? s.tabDragging : undefined,
-                        )}
-                        title={
-                          t.sleeping ? '（休眠中，点一下唤醒）' + (t.title || '') : t.title || ''
-                        }
-                        onClick={() => tabClick(t)}
-                        onAuxClick={(e) => onTabAuxClick(t, e)}
-                        onContextMenu={(e) => onTabContextMenu(t, e)}
-                        onPointerDown={(e) => onTabPointerDown(t, e)}
-                        onPointerMove={(e) => onTabPointerMove(t, e)}
-                        onPointerUp={onTabPointerEnd}
-                        onPointerCancel={onTabPointerEnd}
-                      >
-                        {hasFavicon(t) ? (
-                          <img
-                            className={s.tabFav}
-                            src={t.favicon || ''}
-                            alt=""
-                            draggable={false}
-                            onError={() => markFaviconError(t.favicon)}
-                          />
-                        ) : (
-                          <span className={s.tabFav}>
-                            <UiIcon icon={tabFluentIcon(t)} width={15} height={15} />
-                          </span>
-                        )}
-                        <span className={s.tabTitle}>{t.title || '新标签页'}</span>
-                        <button
-                          type="button"
-                          data-tab-close
-                          aria-label="关闭标签页"
-                          className={s.tabClose}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            api.action('tab.close', { id: t.id });
-                          }}
-                          onPointerDown={(e) => e.stopPropagation()}
-                        >
-                          <UiIcon icon="fluent:dismiss-16-regular" width={12} height={12} />
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-                {tabScroll.right ? (
-                  <Tooltip content="向右翻页" relationship="label">
-                    <button
-                      type="button"
-                      className={mergeClasses(s.scrollBtn, s.scrollRight)}
-                      aria-label="向右翻页"
-                      onClick={() => scrollTabs(1)}
-                    >
-                      <UiIcon icon="fluent:chevron-right-16-regular" width={16} height={16} />
-                    </button>
-                  </Tooltip>
-                ) : null}
-              </div>
-              {/* 标题栏拖动留白：即使标签铺满也保留至少 16px 可拖区域 */}
-              <div className={s.dragFill} />
-              {state?.incognito ? (
-                <div className={s.inco} data-inco>
-                  <UiIcon icon="fluent:inprivate-account-16-regular" width={13} height={13} />
-                  无痕
-                </div>
-              ) : null}
+      <div
+        className={s.shell}
+        style={vertical ? { paddingLeft: `${sidebarWidth}px` } : undefined}
+        data-maximized={state?.maximized ? 'true' : 'false'}
+        data-layout={vertical ? 'vertical' : 'horizontal'}
+      >
+        {/* ==== 纵向标签栏：左侧全高侧栏 ==== */}
+        {vertical ? (
+          <aside className={s.vsidebar} style={{ width: sidebarWidth }} aria-label="标签栏">
+            <div className={mergeClasses(s.vsideHead, 'drag')} onDoubleClick={onTitlebarDblClick}>
               <Tooltip content="新建标签页 (Ctrl+T)" relationship="label" withArrow>
                 <Button
                   appearance="subtle"
-                  className={mergeClasses(s.newTab, 'no-drag')}
+                  className={mergeClasses(s.vnewTab, 'no-drag')}
                   data-newtab
                   icon={<UiIcon icon="fluent:add-16-regular" width={16} height={16} />}
                   onClick={() => api.action('tab.create', {})}
                   aria-label="新建标签页"
                 />
               </Tooltip>
+              {state?.incognito ? (
+                <div className={mergeClasses(s.inco, s.vinco)} data-inco>
+                  <UiIcon icon="fluent:inprivate-account-16-regular" width={13} height={13} />
+                  无痕
+                </div>
+              ) : null}
             </div>
+            <div
+              ref={tabsRef}
+              className={mergeClasses(s.vtabs, 'no-drag')}
+              role="tablist"
+              aria-label="标签页"
+            >
+              {tabs.map((t) => renderTab(t, true))}
+            </div>
+          </aside>
+        ) : null}
+        <div ref={bandRef} className={s.band}>
+          {/* ==== 标题栏：横向标签栏（纵向时让位给左侧栏）+ 窗口按钮 ==== */}
+          <div className={mergeClasses(s.titlebar, 'drag')} onDoubleClick={onTitlebarDblClick}>
+            {vertical ? (
+              <div className={s.dragFill} />
+            ) : (
+              <div className={s.tabstrip}>
+                <div className={mergeClasses(s.tabsArea, 'no-drag')}>
+                  {tabScroll.left ? (
+                    <Tooltip content="向左翻页" relationship="label">
+                      <button
+                        type="button"
+                        className={mergeClasses(s.scrollBtn, s.scrollLeft)}
+                        aria-label="向左翻页"
+                        onClick={() => scrollTabs(-1)}
+                      >
+                        <UiIcon icon="fluent:chevron-left-16-regular" width={16} height={16} />
+                      </button>
+                    </Tooltip>
+                  ) : null}
+                  <div
+                    ref={tabsRef}
+                    className={s.tabs}
+                    role="tablist"
+                    aria-label="标签页"
+                    onScroll={updateTabScroll}
+                  >
+                    {tabs.map((t) => renderTab(t, false))}
+                  </div>
+                  {tabScroll.right ? (
+                    <Tooltip content="向右翻页" relationship="label">
+                      <button
+                        type="button"
+                        className={mergeClasses(s.scrollBtn, s.scrollRight)}
+                        aria-label="向右翻页"
+                        onClick={() => scrollTabs(1)}
+                      >
+                        <UiIcon icon="fluent:chevron-right-16-regular" width={16} height={16} />
+                      </button>
+                    </Tooltip>
+                  ) : null}
+                </div>
+                {/* 标题栏拖动留白：即使标签铺满也保留至少 16px 可拖区域 */}
+                <div className={s.dragFill} />
+                {state?.incognito ? (
+                  <div className={s.inco} data-inco>
+                    <UiIcon icon="fluent:inprivate-account-16-regular" width={13} height={13} />
+                    无痕
+                  </div>
+                ) : null}
+                <Tooltip content="新建标签页 (Ctrl+T)" relationship="label" withArrow>
+                  <Button
+                    appearance="subtle"
+                    className={mergeClasses(s.newTab, 'no-drag')}
+                    data-newtab
+                    icon={<UiIcon icon="fluent:add-16-regular" width={16} height={16} />}
+                    onClick={() => api.action('tab.create', {})}
+                    aria-label="新建标签页"
+                  />
+                </Tooltip>
+              </div>
+            )}
             <div className={mergeClasses(s.winctl, 'no-drag')} data-winctl>
               <Tooltip content="最小化" relationship="label">
                 <button

@@ -46,7 +46,7 @@ const NAV = [
     to: '/theme',
     icon: 'fluent:color-20-regular',
     title: '主题与外观',
-    desc: '深浅模式，跟随系统或手动指定',
+    desc: '深浅模式、主色与标签栏',
   },
   {
     to: '/engines',

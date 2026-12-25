@@ -1,7 +1,8 @@
 {
   "name": "SkyStarLight Fluent",
   "appearance": {
-    "mode": "system"
+    "mode": "system",
+    "accent": "#0f6cbd"
   },
   "search": {
     "engine": "baidu",

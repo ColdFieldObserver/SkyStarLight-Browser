@@ -287,8 +287,8 @@ export function registerIpc(): void {
     }
   });
 
-  ipcMain.on('ui:chrome-height', (event, h: number) => {
-    windowMod.setChromeHeight(h, event.sender);
+  ipcMain.on('ui:chrome-height', (event, h: number, side?: number) => {
+    windowMod.setChromeHeight(h, side, event.sender);
   });
 
   // 外壳脚本挂好监听后主动要一次状态：避免启动早期推送的状态丢失，界面空着

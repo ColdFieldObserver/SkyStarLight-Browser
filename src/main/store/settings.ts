@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { app } from 'electron';
 import type { Settings, Theme, ThemePatch } from '@shared/types';
+import { DEFAULT_ACCENT, normalizeAccent } from '@shared/appearance';
+import { SIDEBAR_DEFAULT, normalizeSidebarWidth, normalizeTabLayout } from '@shared/layout';
 
 // ==== 默认设置 ====
 
@@ -13,6 +15,8 @@ const DEFAULTS: Settings = {
   enableExtensions: true,
   sleepTabs: true,
   sleepMinutes: 5,
+  tabLayout: 'horizontal',
+  sidebarWidth: SIDEBAR_DEFAULT,
   window: { width: 1280, height: 820, x: null, y: null, maximized: false },
 };
 
@@ -39,10 +43,15 @@ function loadTheme(): Theme {
   const user = readJson<ThemePatch | null>(path.join(app.getPath('userData'), 'theme.json'), null);
   const merged = Object.assign({}, base, user) as Theme;
   merged.name = base?.name || 'SkyStarLight Fluent';
-  merged.appearance = Object.assign({ mode: 'system' }, base?.appearance, user?.appearance);
+  merged.appearance = Object.assign(
+    { mode: 'system', accent: DEFAULT_ACCENT },
+    base?.appearance,
+    user?.appearance,
+  );
   if (!['system', 'light', 'dark'].includes(merged.appearance.mode)) {
     merged.appearance.mode = 'system';
   }
+  merged.appearance.accent = normalizeAccent(merged.appearance.accent);
   merged.search = Object.assign({ engine: 'baidu', engines: {} }, base?.search, user?.search);
   // 自定义搜索引擎（设置 → 搜索引擎）覆盖内置表
   if (data?.searchEngines && merged.search) {
@@ -55,7 +64,7 @@ function themeFile(): string {
   return path.join(app.getPath('userData'), 'theme.json');
 }
 
-// 写入用户深浅模式偏好（只有 appearance / search 两项，传 null 删除覆盖恢复默认）
+// 写入用户主题偏好（只有 appearance / search 两项，传 null 删除覆盖恢复默认）
 export function setUserTheme(patch: ThemePatch | null): Theme {
   const p = themeFile();
   if (!patch) {
@@ -75,8 +84,13 @@ export function setUserTheme(patch: ThemePatch | null): Theme {
       (next as Record<string, unknown>)[key] = Object.assign({}, cur[key], patchValue);
     }
   }
-  if (next.appearance && !['system', 'light', 'dark'].includes(next.appearance.mode || '')) {
-    next.appearance.mode = 'system';
+  if (next.appearance) {
+    if (!['system', 'light', 'dark'].includes(next.appearance.mode || '')) {
+      next.appearance.mode = 'system';
+    }
+    if (next.appearance.accent !== undefined) {
+      next.appearance.accent = normalizeAccent(next.appearance.accent);
+    }
   }
   try {
     fs.mkdirSync(path.dirname(p), { recursive: true });
@@ -96,6 +110,8 @@ export function loadSettings(): Settings {
   if (raw) {
     data = { ...DEFAULTS, ...raw, window: Object.assign({}, DEFAULTS.window, raw.window) };
   }
+  data.tabLayout = normalizeTabLayout(data.tabLayout);
+  data.sidebarWidth = normalizeSidebarWidth(data.sidebarWidth);
   theme = loadTheme();
   return data;
 }
@@ -110,6 +126,10 @@ export function getSetting<K extends keyof Settings>(key: K): Settings[K] {
 
 export function setSettings(patch: Partial<Settings> = {}): Settings {
   data = { ...data, ...patch, window: Object.assign({}, data.window, patch.window) };
+  if (patch.tabLayout !== undefined) data.tabLayout = normalizeTabLayout(patch.tabLayout);
+  if (patch.sidebarWidth !== undefined) {
+    data.sidebarWidth = normalizeSidebarWidth(patch.sidebarWidth);
+  }
   save();
   return data;
 }

@@ -57,7 +57,7 @@ ipcRenderer.on('dialog:shown', () => {
 contextBridge.exposeInMainWorld('skystar', {
   action: (name: string, payload?: Record<string, unknown>) =>
     ipcRenderer.invoke('ui:action', name, payload || {}),
-  chromeHeight: (h: number) => ipcRenderer.send('ui:chrome-height', h),
+  chromeHeight: (h: number, side?: number) => ipcRenderer.send('ui:chrome-height', h, side),
   ready: () => ipcRenderer.send('ui:ready'),
   onState: (fn: (state: StateSnapshot) => void) => {
     listeners.add(fn);

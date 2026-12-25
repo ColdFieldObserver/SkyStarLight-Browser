@@ -28,11 +28,19 @@ interface StatusEntry {
 }
 
 const entries = new Map<number, StatusEntry>();
+// 纵向标签栏时左侧被侧栏占掉，气泡要贴到网页内容区左下角而不是盖在侧栏上
+const sideOffsets = new Map<number, number>();
 
 function place(win: BrowserWindow, s: BrowserWindow): void {
   if (win.isDestroyed() || s.isDestroyed()) return;
   const cb = win.getContentBounds();
-  const next = { x: cb.x, y: cb.y + cb.height - WIN_H - GAP, width: WIN_W, height: WIN_H };
+  const side = sideOffsets.get(win.id) || 0;
+  const next = {
+    x: cb.x + side,
+    y: cb.y + cb.height - WIN_H - GAP,
+    width: WIN_W,
+    height: WIN_H,
+  };
   const cur = s.getBounds();
   if (
     cur.x !== next.x ||
@@ -42,6 +50,17 @@ function place(win: BrowserWindow, s: BrowserWindow): void {
   ) {
     s.setBounds(next);
   }
+}
+
+// 外壳上报 sideWidth 变化时调用：让可见气泡跟着侧栏边界移动
+export function setSideOffset(win: BrowserWindow, side: number): void {
+  if (!win || win.isDestroyed()) return;
+  const next = Math.max(0, Math.round(side || 0));
+  if (next === (sideOffsets.get(win.id) || 0)) return;
+  if (next) sideOffsets.set(win.id, next);
+  else sideOffsets.delete(win.id);
+  const entry = entries.get(win.id);
+  if (entry && !entry.win.isDestroyed() && entry.win.isVisible()) place(win, entry.win);
 }
 
 // 窗口加载完成或渲染层订阅就绪时补发当前地址（加载期间发出的消息会丢）
@@ -202,5 +221,6 @@ export function destroyStatus(win: BrowserWindow): void {
   if (entry.hideTimer) clearTimeout(entry.hideTimer);
   entry.hideTimer = null;
   entries.delete(win.id);
+  sideOffsets.delete(win.id);
   if (!entry.win.isDestroyed()) entry.win.destroy();
 }

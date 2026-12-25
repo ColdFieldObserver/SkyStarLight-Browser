@@ -5,7 +5,7 @@ declare global {
   interface Window {
     skystar?: {
       action: <T = unknown>(name: string, payload?: Record<string, unknown>) => Promise<T>;
-      chromeHeight: (h: number) => void;
+      chromeHeight: (h: number, side?: number) => void;
       ready: () => void;
       onState: (fn: (state: StateSnapshot) => void) => () => void;
       onCommand: (fn: (cmd: UiCommand) => void) => () => void;
