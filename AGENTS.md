@@ -47,7 +47,7 @@ pnpm icons:fluent   # 按 tools/extract-fluent.mjs 的名单从 @iconify-json/fl
 - `src/main/store/*`：JSON 存储（settings / theme、history、bookmarks、downloads）。
 - `src/main/extensions.ts` + `crx.ts`、`vault.ts`、`session.ts`、`update.ts`、`scrollbars.ts`、`icons.ts`、`shortcuts.ts`。
 - `src/preload/shell.ts` 暴露 `window.skystar`（`action` / `chromeHeight` / `ready` / `onState` / `onCommand` / `onTheme` / `onDialogShown` / `platform`，书签弹窗复用 `onTheme` 与 `onDialogShown`）；`panel.ts` 暴露 `window.skystarPanel`（`onItems` / `pick` / `close` / `rendered`）；`page.ts` 只在 `skystar://` 页面暴露 `window.skystarPage.onTheme`，并接管源码页「自动换行」复选框 change 事件。
-- `src/renderer/shell/ShellApp.tsx`：外壳全部交互——React 重写：横向标签栏（拖拽排序、中键关闭、右键菜单、休眠样式、无痕标记）、窗口按钮、工具栏（地址栏 flex 铺满中间区域，右侧依次为下载 / 收藏 / 菜单）、建议下拉、查找栏、书签栏、加载文案轮换与进度条。外层由 `AppThemeProvider` 提供 Fluent 主题。
+- `src/renderer/shell/ShellApp.tsx`：外壳全部交互——React 重写：横向标签栏（拖拽排序、中键关闭、右键菜单、休眠样式、无痕标记；过多标签横向滚动 + 左右翻页按钮 + 滚轮，激活标签自动滚入可见区域）、标题栏拖动留白（`.titlebar` 为 `drag`，`.tabsArea` 与交互控件为 `no-drag`，`.dragFill` 始终保留至少 16px 可拖区）、窗口按钮、工具栏（地址栏 flex 铺满中间区域，右侧依次为下载 / 收藏 / 菜单）、建议下拉、查找栏、书签栏、加载文案轮换与进度条。外层由 `AppThemeProvider` 提供 Fluent 主题。
 - `src/renderer/panel/PanelApp.tsx`：自绘菜单面板。渲染完在 `useLayoutEffect` 里量卡片 `offsetHeight` 并调 `window.skystarPanel.rendered(h, seq)`，主进程据此一次性摆窗口再显示；行高 30px、分隔线 1px + 上下各 5px 外边距、卡片上下 padding 6px、边框 1px，必须与 `main/panel.ts` 常量保持一致。
 - `src/renderer/bookmark/BookmarkApp.tsx`：收藏弹窗（420×258 透明小窗，四周 8px 真透明边，卡片圆角在卡片上裁，无阴影与黑色渐变；主题随 URL 首帧带入，窗口 show 后由 `dialog:shown` 触发一次进入动画，避免重复闪动；文件夹用 Fluent `Select`，新建文件夹选项为 `__new__`；保存后播放飞走动画再 `dialog.close`）。
 - `src/renderer/pages/main.tsx`：按 `document.body.dataset.page` 选 `views/*View.tsx`，挂 `AppThemeProvider` 与 `DialogHost`；启动时先 `apiGet('theme')` 再渲染，避免首帧深浅色闪烁。
