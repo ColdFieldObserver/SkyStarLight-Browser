@@ -60,13 +60,17 @@ export const promptDialog = (text: string, value = '', title = '输入'): Promis
   );
 
 export function DialogHost() {
+  // 内容与显隐分开：Fluent Dialog 关闭动画期间仍挂载 surface，
+  // 此时若清空 state 会把标题回退成默认的「提示」、正文变空
   const [state, setState] = useState<DialogState | null>(null);
+  const [open, setOpen] = useState(false);
   const [value, setValue] = useState('');
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     pushState = (next) => {
       setState(next);
+      setOpen(!!next);
       setValue(next ? next.value : '');
     };
     return () => {
@@ -75,26 +79,29 @@ export function DialogHost() {
   }, []);
 
   useEffect(() => {
-    if (!state?.input) return;
+    if (!open || !state?.input) return;
     const id = window.setTimeout(() => {
       const el = inputRef.current || document.querySelector<HTMLInputElement>('.fui-Input__input');
       el?.focus();
       el?.select();
     }, 30);
     return () => window.clearTimeout(id);
-  }, [state]);
+  }, [open, state]);
 
   const finish = (ok: boolean): void => {
     const current = state;
-    setState(null);
     if (!current || !current.resolve) return;
-    if (current.input) current.resolve(ok ? value : null);
-    else current.resolve(ok);
+    const resolve = current.resolve;
+    // 防重复 resolve：Esc / 遮罩点击与按钮回调可能同时触发
+    setState({ ...current, resolve: null });
+    setOpen(false);
+    if (current.input) resolve(ok ? value : null);
+    else resolve(ok);
   };
 
   return (
     <Dialog
-      open={!!state}
+      open={open}
       onOpenChange={(_e, data) => {
         if (!data.open) finish(false);
       }}

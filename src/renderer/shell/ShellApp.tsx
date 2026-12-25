@@ -1201,9 +1201,7 @@ export function ShellApp() {
                   ref={menuBtnRef}
                   appearance="subtle"
                   className={s.toolBtn}
-                  icon={
-                    <UiIcon icon="fluent:navigation-20-regular" width={20} height={20} />
-                  }
+                  icon={<UiIcon icon="fluent:navigation-20-regular" width={20} height={20} />}
                   aria-label="菜单"
                   onClick={openAppMenu}
                 />
