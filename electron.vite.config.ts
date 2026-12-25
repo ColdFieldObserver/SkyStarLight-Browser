@@ -14,12 +14,6 @@ const pageEntries = [
   'bookmarks',
   'downloads',
   'extensions',
-  'passwords',
-  'privacy',
-  'theme',
-  'engines',
-  'about',
-  'shortcuts',
   'error',
 ];
 
