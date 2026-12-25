@@ -152,7 +152,15 @@ export function broadcastTheme(): void {
 function saveBounds(rec?: WindowRecord | null): void {
   const r = rec || current();
   if (!r || !r.win || r.win.isDestroyed() || r.incognito) return;
-  const b = r.win.getBounds();
+  // 最大化时 getBounds() 返回的是最大化外框（比工作区略大），不能当普通还原尺寸存；
+  // getNormalBounds() 才是取消最大化后应该恢复的尺寸
+  let b = r.win.getBounds();
+  try {
+    const normal = r.win.getNormalBounds();
+    if (normal && normal.width > 0 && normal.height > 0) b = normal;
+  } catch {
+    /* 平台不支持时退回 getBounds */
+  }
   settings.setWindowState({
     width: b.width,
     height: b.height,
@@ -174,8 +182,20 @@ export function createWindow(opts: { incognito?: boolean; startUrl?: string } = 
   const saved: Partial<WindowState> = incognito ? {} : settings.getSetting('window') || {};
   let x = typeof saved.x === 'number' ? saved.x : undefined;
   let y = typeof saved.y === 'number' ? saved.y : undefined;
-  const width = Math.max(900, saved.width || 1280);
-  const height = Math.max(560, saved.height || 820);
+  let width = Math.max(900, saved.width || 1280);
+  let height = Math.max(560, saved.height || 820);
+
+  // 旧版本在最大化时把最大化外框当普通尺寸存了，直接用来创建会超出工作区；
+  // 检测到这种记录就退回适配工作区的默认还原尺寸并居中
+  if (saved.maximized && typeof x === 'number' && typeof y === 'number') {
+    const area = screen.getDisplayNearestPoint({ x, y }).workArea;
+    if (width > area.width || height > area.height) {
+      width = Math.min(1280, Math.max(900, area.width - 80));
+      height = Math.min(820, Math.max(560, area.height - 80));
+      x = Math.round(area.x + (area.width - width) / 2);
+      y = Math.round(area.y + (area.height - height) / 2);
+    }
+  }
 
   if (x !== undefined && y !== undefined) {
     const ok = screen.getAllDisplays().some((d) => {
@@ -259,10 +279,23 @@ export function createWindow(opts: { incognito?: boolean; startUrl?: string } = 
       win.showInactive();
       return;
     }
-    win.show();
+    if (debug.enabled) {
+      console.log('[window] ready-to-show', rec.id, saved.maximized ? 'maximize-direct' : 'show');
+    }
+    // 恢复最大化的窗口直接在隐藏状态 maximize()：Windows 会一步以最大化状态显示，不播放
+    // 「普通窗 → 最大化」的展开动画；先 show() 再 maximize() 的动画期间 WebContentsView
+    // 首帧还没合成，会闪一下黑底。
     if (!incognito && saved.maximized) win.maximize();
+    else win.show();
   });
 
+  win.on('show', () => {
+    if (debug.enabled)
+      console.log('[window] show', rec.id, win.isMaximized() ? 'maximized' : 'normal');
+  });
+  win.on('maximize', () => {
+    if (debug.enabled) console.log('[window] maximize', rec.id);
+  });
   win.on('focus', () => {
     activeId = rec.id;
   });
