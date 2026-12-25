@@ -9,6 +9,30 @@
 - 包管理器：`pnpm@12.18.0`。包名 `skystarlight-browser`，产品名 `SkyStarLight Browser`，协议 `skystar://`，数据目录 `%APPDATA%\SkyStarLight Browser\`。preload 桥为 `window.skystar` / `window.skystarPanel` / `window.skystarPage`。
 - 分支 `feat/stage-one` 上分阶段开发；不直接推主分支，合并走 PR。
 
+## 目录结构
+
+```text
+src/
+  shared/            主进程与渲染层共用：类型、应用身份常量、深浅模式 / 强调色 / 标签栏布局规范化
+  main/              主进程：窗口、标签、协议、菜单、面板、IPC、存储、扩展、密码库、更新
+  preload/           shell / panel / page 三个隔离桥
+  renderer/
+    shell/           外壳（横向标签栏 / 纵向侧栏、工具栏、地址栏、建议、查找栏、书签栏）
+    panel/           自绘菜单面板（独立透明窗口）
+    bookmark/        收藏对话框（独立透明窗口）
+    status/          链接地址气泡（独立透明窗口，左下角淡入淡出）
+    pages/           内部页面入口（7 个 HTML）与 views/*View.tsx（含 6 个设置分区视图）
+    components/      Page.tsx：内部页共用骨架与列表行
+    dialog.tsx       基于 Fluent Dialog 的 alert / confirm / prompt
+    theme/           AppThemeProvider、强调色主题生成与深浅模式解析
+    icons/           UiIcon：直接同步渲染本地 Fluent 子集 SVG
+    styles/          global.css：仅全局重置与标题栏拖拽区
+    api.ts format.ts 内部页请求与展示格式化工具
+theme/theme.json     默认主题（深浅模式偏好、强调色与搜索引擎表）
+tools/               Electron 安装、Fluent 图标子集抽取、应用图标生成
+assets/ build/       品牌图与打包图标
+```
+
 ## 常用命令
 
 ```bash
@@ -36,7 +60,7 @@ pnpm icons:fluent   # 按 tools/extract-fluent.mjs 的名单从 @iconify-json/fl
 ## 架构速览
 
 - `src/main/index.ts`：入口。注册 `skystar` scheme → `app.whenReady()` → 载入 store、session、协议、IPC、面板、滚动条、快捷键、主窗口。
-- `src/main/protocol.ts`：`skystar://` 协议。开发期（存在 `ELECTRON_RENDERER_URL`）除 `/api/*`、`/icon/*`、`/asset/*` 外代理到 Vite（`/pages/<name>.html`、`/pages/main.tsx`、`/shell/index.html`、`/panel/index.html`、`/bookmark/index.html`、`/bookmark/main.tsx`）；生产期从 `out/renderer` 读文件。`PAGES` 集合列出所有内部页 host；`skystar://settings/<section>` 这类设置页子路由在两种模式下都回落到 `pages/settings.html`，由前端 Router 渲染。
+- `src/main/protocol.ts`：`skystar://` 协议。开发期（存在 `ELECTRON_RENDERER_URL`）除 `/api/*`、`/icon/*`、`/asset/*` 外代理到 Vite（`/pages/<name>.html`、`/pages/main.tsx`、`/shell/index.html`、`/panel/index.html`、`/bookmark/index.html`、`/bookmark/main.tsx`，保留 HMR 与 `skystar://` 源）；生产期从 `out/renderer` 读文件。`PAGES` 集合列出所有内部页 host；`skystar://settings/<section>` 这类设置页子路由在两种模式下都回落到 `pages/settings.html`，由前端 Router 渲染。
 - `src/shared/constants.ts`：应用身份常量（`APP_NAME` / `APP_SHORT_NAME` / `APP_SLUG` / `APP_ID` / `APP_VERSION` / `APP_REPO` / `APP_REPO_URL`），版本号读取 `package.json`，不要在别处硬编码；设置页子路由真值 `SETTINGS_SECTIONS` / `isSettingsSection` / `settingsSectionUrl` 也在这里。
 - `src/shared/appearance.ts`：`normalizeAppearanceMode`、`resolveScheme`、`BACKGROUND_COLORS`，以及强调色工具 `DEFAULT_ACCENT`（`#0f6cbd`）/ `ACCENT_PRESETS`（调色板 9 色）/ `normalizeAccent` / `isHexColor`；主进程与渲染层共用同一套深浅判定与强调色规范化。
 - `src/shared/layout.ts`：标签栏布局工具 `SIDEBAR_MIN=150` / `SIDEBAR_MAX=320` / `SIDEBAR_DEFAULT=216`、`normalizeTabLayout`（horizontal / vertical）、`normalizeSidebarWidth`。
@@ -76,7 +100,7 @@ pnpm icons:fluent   # 按 tools/extract-fluent.mjs 的名单从 @iconify-json/fl
 6. **内部页链接与资源**：非设置内部页之间用规范绝对地址 `skystar://<page>/`（如 `skystar://newtab/`、`skystar://history/`）；设置页各分区用 `skystar://settings/[page]`（如 `skystar://settings/theme`，无尾斜杠，由 `SETTINGS_SECTIONS` 登记），在设置页内部用 react-router 的 `<Link to>` / `useNavigate()` 切换，不要写 `location.href` 造成整页刷新。主进程 `openInternal` 会把已删除的旧设置分区名映射到对应设置路由，且已开着设置页时复用同一标签做前端路由切换。访问网页或同标签跳转才用 `location.href = url`。`/icon/*`、`/asset/*` 是运行时由 `skystar://` 协议提供的路径，不要改成 `import` 静态资源。
 7. **主题与深浅模式**（重要）：
    - 主题只有 `name`、`appearance.mode`（`system` / `light` / `dark`）、`appearance.accent`（强调色 `#rrggbb`，默认 `#0f6cbd`，统一走 `normalizeAccent`）、`search`（`engine` / `engines` / `homepage?`）。标签栏布局存 `settings`（`tabLayout` / `sidebarWidth`），不要塞进主题文件；不要恢复主色以外的颜色字段、图标风格、圆角、动效、蛋仔等旧字段。
-   - 默认主题在 `theme/theme.json`，用户覆盖写 `userData/theme.json`（`ThemePatch`，`appearance` 下 `mode` 与 `accent` 分别按字段合并，写前规范化）；`theme/set` / `theme/reset` 后主进程必须调用 `appearance.apply()`、`scrollbars.refresh()`、`scheduleAll()`、`broadcastTheme()`；`theme/reset` 会一并复位深浅模式与强调色。
+   - 默认主题在 `theme/theme.json`，用户覆盖写 `userData/theme.json`（`ThemePatch`，`appearance` 下 `mode` 与 `accent` 分别按字段合并，写前规范化）；`theme/set` / `theme/reset` 后主进程必须调用 `appearance.apply()`、`scrollbars.refresh()`、`scheduleAll()`、`broadcastTheme()`；`theme/reset` 会删除 `userData/theme.json` 覆盖文件并一并复位深浅模式与强调色。
    - 主进程 `appearance.ts` 是 `nativeTheme.themeSource` 的唯一写入方。渲染层通过 `AppThemeProvider` 与 `useAppTheme()` 取当前主题；`theme/accent.ts` 的 `accentTheme(scheme, accent)` 只重建 Fluent 品牌令牌（单个 hex → 16 阶 `BrandVariants` → `createLightTheme` / `createDarkTheme`，默认色直接复用 `webLightTheme` / `webDarkTheme`），亮色强调色会自动调整 `colorNeutralForegroundOnBrand`（深色字）与品牌前景/描边令牌对比度，**不要**用强调色去改中性色或状态色令牌。内部页在 `pages/main.tsx` 启动时先取主题再挂载。
    - 主题分区（`views/ThemeView.tsx`，路由 `skystar://settings/theme`）包含三块：深浅模式三选一、主色调色板（`ACCENT_PRESETS` + 自定义取色器 + HEX 输入，点选立即 `POST theme/set`，失败回滚草稿）、标签栏布局（方向选项 + 纵向侧栏宽度滑块，写入 `settings/set`，滑块按 120ms 防抖并在卸载时补写）。侧栏宽度滑块的 Fluent `Slider` **不要传 `step`**：带 `step` 时 Fluent 会在轨道上叠重复渐变刻度，看起来像梳齿 / 滚动条轨道，去掉后是干净实线。恢复默认按钮同时调 `theme/reset` 与 `settings/set`（`DEFAULT_TAB_LAYOUT` 横向 + `SIDEBAR_DEFAULT` 216），并先取消待落盘的宽度防抖、清理本地状态。
 8. **新页面 / 新入口**：
