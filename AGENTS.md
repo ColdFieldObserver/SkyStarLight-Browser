@@ -4,6 +4,7 @@
 
 ## 项目定位
 
+- 项目沿革：祖先是 [egge-browswer](https://github.com/zsxydh/egge-browswer)（Eggy 浏览器，蛋仔风外观、原生 JS / HTML / CSS 无框架实现）；本仓库是套框架重新实现的一版（electron-vite + Vite + React + TypeScript + Fluent UI），采用简化设计语言，组件、状态与类型约束统一，更易维护。改交互或窗口行为时可对照原版，但不要沿用其原生 JS / DOM 操作写法。
 - Electron 桌面浏览器外壳：不改 Chromium 内核，所有功能在应用层。
 - 技术栈固定：**Electron 45.8.2 + Vite 8.4.1 + React 19.2.9 + TypeScript 7.1.2 + Griffel（`@griffel/react` 1.7.8）+ react-router-dom 7**，构建用 `electron-vite 6.0.0`；组件与设计令牌来自 **`@fluentui/react-components` v9**，图标使用 **`@iconify-json/fluent` 本地子集**（`UiIcon` 直接读 JSON 同步渲染 SVG，不用 `@iconify/react` 的异步状态机）。
 - 包管理器：`pnpm@12.18.0`。包名 `skystarlight-browser`，产品名 `SkyStarLight Browser`，协议 `skystar://`，数据目录 `%APPDATA%\SkyStarLight Browser\`。preload 桥为 `window.skystar` / `window.skystarPanel` / `window.skystarPage`。

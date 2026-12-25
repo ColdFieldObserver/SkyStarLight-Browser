@@ -12,7 +12,7 @@
 ![Fluent UI](https://img.shields.io/badge/Fluent%20UI-v9-0F6CBD)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-SkyStarLight Browser 是一个 Fluent 风格的 Chromium 内核浏览器外壳，使用 Electron 45.8.2 + Vite 8.4.1 + React 19.2.9 + TypeScript 7.1.2 + Griffel 构建，界面组件与设计令牌来自 Fluent UI v9。不改 Chromium 内核，所有功能都在应用层实现；功能实现参照 PidanUI-Browser，外观全面改为 Fluent 设计语言。
+SkyStarLight Browser 是一个 Fluent 风格的 Chromium 内核浏览器外壳，使用 Electron 45.8.2 + Vite 8.4.1 + React 19.2.9 + TypeScript 7.1.2 + Griffel 构建，界面组件与设计令牌来自 Fluent UI v9。不改 Chromium 内核，所有功能都在应用层实现；功能实现参照 PidanUI-Browser，外观全面改为 Fluent 设计语言。它的祖先是蛋仔风外观、纯 JS / HTML / CSS 手写的 [Eggy 浏览器](https://github.com/zsxydh/egge-browswer)，本版以 Vite、React 等框架化技术栈重新实现，改用简化的 Fluent 设计语言，也更易维护。
 
 </div>
 
@@ -92,6 +92,8 @@ SkyStarLight Browser 是一个 Fluent 风格的 Chromium 内核浏览器外壳�
 ## 关于 SkyStarLight Browser
 
 SkyStarLight Browser 是一个面向 Windows 与 Linux 的桌面浏览器外壳项目：在 Electron 提供的窗口与 `WebContentsView` 之上，用 React 与 Fluent UI v9 重写标签栏、工具栏、菜单与全部内部页，复刻 Fluent 设计语言下的浏览器体验。功能范围参照 PidanUI-Browser，但不复用其 Vue / Reka / SCSS 实现，而是以 TypeScript + Griffel 独立实现；内核仍由 Electron 内置的 Chromium 提供，项目只维护壳层与交互。
+
+项目的祖先是 [egge-browswer](https://github.com/zsxydh/egge-browswer)（Eggy 浏览器）——原版为蛋仔风外观，采用原生 JS / HTML / CSS 的传统技术栈：没有前端框架与构建工具，多个静态 HTML 页面共享一份手写样式与脚本，界面状态靠直接操作 DOM 维护。SkyStarLight Browser 在其功能与交互的基础上套框架重新实现（electron-vite + Vite + React + TypeScript + Fluent UI + Griffel）：组件、设计令牌与路由统一管理，类型检查与 lint 覆盖全部代码，外观改为更克制、更简化的 Fluent 设计语言；相比原版分散的页面与命令式 DOM 操作，模块边界更清晰，也更易维护与扩展。
 
 ## 打包与分发
 
