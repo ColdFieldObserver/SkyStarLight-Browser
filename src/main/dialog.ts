@@ -1,6 +1,7 @@
 // 收藏对话框：一个居中的独立透明小窗（内容区是原生 WebContentsView，画在外壳里会被盖住）
 import { BrowserWindow } from 'electron';
 import path from 'node:path';
+import { getTheme } from './store/settings';
 
 export interface BookmarkDialogInfo {
   url?: string;
@@ -52,7 +53,8 @@ export function openBookmark(win: BrowserWindow | null, info: BookmarkDialogInfo
     maximizable: false,
     fullscreenable: false,
     skipTaskbar: true,
-    hasShadow: true,
+    // 卡片自带 1px 描边与透明留边，原生阴影会在外围带出一圈黑色渐变
+    hasShadow: false,
     show: false,
     parent: win && !win.isDestroyed() ? win : undefined,
     webPreferences: {
@@ -74,12 +76,17 @@ export function openBookmark(win: BrowserWindow | null, info: BookmarkDialogInfo
     '&folder=' +
     encodeURIComponent(info?.folder || '书签栏') +
     '&folders=' +
-    encodeURIComponent(JSON.stringify(info?.folders || ['书签栏']));
+    encodeURIComponent(JSON.stringify(info?.folders || ['书签栏'])) +
+    // 首帧就带正确深浅主题，避免先按浅色画一帧再切深色造成的闪烁
+    '&theme=' +
+    encodeURIComponent(JSON.stringify(getTheme()));
   dlg.loadURL('skystar://bookmark/' + q);
   dlg.once('ready-to-show', () => {
     if (!dlg || dlg.isDestroyed()) return;
     dlg.show();
     dlg.focus();
+    // 窗口真正显示后再让渲染层播一次打开动画，避免隐藏期动画跑掉或重播
+    dlg.webContents.send('dialog:shown');
   });
   dlg.on('closed', () => {
     dlg = null;

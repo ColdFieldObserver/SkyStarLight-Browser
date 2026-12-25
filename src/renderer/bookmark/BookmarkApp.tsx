@@ -35,8 +35,11 @@ const useStyles = makeStyles({
     backgroundColor: tokens.colorNeutralBackground1,
     border: `1px solid ${tokens.colorNeutralStroke1}`,
     borderRadius: tokens.borderRadiusXLarge,
-    boxShadow: tokens.shadow16,
     transformOrigin: '82% 8%',
+  },
+  // 窗口 show 之前保持隐藏，show 之后只播一次进入动画
+  cardIdle: { opacity: 0 },
+  cardPop: {
     animationName: {
       '0%': { opacity: 0, transform: 'translateY(-10px) scale(0.86)' },
       '60%': { opacity: 1, transform: 'translateY(1px) scale(1.02)' },
@@ -142,7 +145,7 @@ function hostOf(url: string): string {
   }
 }
 
-function BookmarkInner() {
+function BookmarkInner({ entered }: { entered: boolean }) {
   const s = useStyles();
   const q = useMemo(() => new URLSearchParams(location.search), []);
   const url = q.get('url') || '';
@@ -223,7 +226,7 @@ function BookmarkInner() {
 
   return (
     <div className={s.root}>
-      <div className={mergeClasses(s.card, flying ? s.cardFly : undefined)}>
+      <div className={mergeClasses(s.card, !entered ? s.cardIdle : flying ? s.cardFly : s.cardPop)}>
         <div className={s.head}>
           {favicon ? (
             <img className={s.favicon} src={favicon} alt="" />
@@ -292,8 +295,19 @@ function BookmarkInner() {
   );
 }
 
+// 主进程把当前主题随窗口地址一起带过来，首帧就能按正确的深浅色绘制
+function initialTheme(): Theme | null {
+  try {
+    const raw = new URLSearchParams(location.search).get('theme');
+    return raw ? (JSON.parse(raw) as Theme) : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function BookmarkApp() {
-  const [theme, setTheme] = useState<Theme | null>(null);
+  const [theme, setTheme] = useState<Theme | null>(initialTheme);
+  const [entered, setEntered] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -309,9 +323,11 @@ export default function BookmarkApp() {
     };
   }, []);
 
+  useEffect(() => window.skystar?.onDialogShown(() => setEntered(true)), []);
+
   return (
     <AppThemeProvider theme={theme} transparent>
-      <BookmarkInner />
+      <BookmarkInner entered={entered} />
     </AppThemeProvider>
   );
 }

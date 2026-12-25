@@ -66,7 +66,6 @@ function prettyUrl(url: string): string {
   }
 }
 
-const ADDR_CHROME = 70; // 安全图标 + 收藏按钮 + 左右内边距与间距
 const SUGGEST_ITEM_H = 34;
 const SUGGEST_PAD = 8;
 
@@ -268,19 +267,20 @@ const useStyles = makeStyles({
     columnGap: '6px',
   },
   addrWrap: {
-    flex: '0 0 auto',
+    flex: '1 1 auto',
+    minWidth: 0,
     position: 'relative',
     height: '32px',
     display: 'flex',
     alignItems: 'center',
     columnGap: '6px',
-    padding: '0 4px 0 10px',
+    padding: '0 10px',
     borderRadius: tokens.borderRadiusCircular,
     backgroundColor: tokens.colorNeutralBackground3,
     border: `1px solid transparent`,
-    transitionProperty: 'width, background-color, border-color, box-shadow',
+    // 地址栏固定铺满中间区域，只对配色与焦点框做过渡，不做宽度动画
+    transitionProperty: 'background-color, border-color, box-shadow',
     transitionDuration: '180ms',
-    transitionTimingFunction: 'cubic-bezier(0.33, 0, 0.67, 1)',
     overflow: 'hidden',
     cursor: 'text',
     ':hover': { backgroundColor: tokens.colorNeutralBackground3Hover },
@@ -290,10 +290,6 @@ const useStyles = makeStyles({
     border: `1px solid ${tokens.colorNeutralStroke1}`,
     boxShadow: `0 0 0 1px ${tokens.colorBrandStroke1}`,
     ':hover': { backgroundColor: tokens.colorNeutralBackground1 },
-  },
-  addrNoAnim: {
-    transitionProperty: 'none',
-    transitionDuration: '0ms',
   },
   secIcon: {
     flex: '0 0 16px',
@@ -333,14 +329,8 @@ const useStyles = makeStyles({
     overflow: 'hidden',
     textOverflow: 'ellipsis',
   },
-  starBtn: {
-    flex: '0 0 26px',
-    width: '26px',
-    minWidth: '26px',
-    height: '26px',
-    padding: 0,
-    color: tokens.colorNeutralForeground2,
-  },
+  rightBtns: { display: 'flex', alignItems: 'center', columnGap: '2px', flex: '0 0 auto' },
+  toolBtn: { minWidth: '32px', width: '32px', height: '32px', padding: 0, flex: '0 0 auto' },
   starOn: { color: tokens.colorBrandForeground1 },
   extbar: { display: 'flex', alignItems: 'center', columnGap: '2px', flex: '0 0 auto' },
   extBtn: {
@@ -351,7 +341,6 @@ const useStyles = makeStyles({
     ':hover img': { opacity: 1 },
     '> img': { width: '18px', height: '18px', objectFit: 'contain' },
   },
-  menuBtn: { minWidth: '32px', width: '32px', height: '32px', padding: 0, flex: '0 0 auto' },
   progress: {
     position: 'absolute',
     left: 0,
@@ -482,8 +471,6 @@ export function ShellApp() {
   const [state, setState] = useState<StateSnapshot | null>(null);
   const [addrEditing, setAddrEditing] = useState(false);
   const [addrValue, setAddrValue] = useState('');
-  const [addrWidth, setAddrWidth] = useState(168);
-  const [addrReady, setAddrReady] = useState(false);
   const [suggestItems, setSuggestItems] = useState<SuggestItem[]>([]);
   const [suggestIndex, setSuggestIndex] = useState(0);
   const [suggestAnchor, setSuggestAnchor] = useState({ left: 0, width: 420 });
@@ -503,7 +490,6 @@ export function ShellApp() {
   const addrInputRef = useRef<HTMLInputElement | null>(null);
   const findInputRef = useRef<HTMLInputElement | null>(null);
   const menuBtnRef = useRef<HTMLButtonElement | null>(null);
-  const measCtxRef = useRef<CanvasRenderingContext2D | null>(null);
 
   const stateRef = useRef<StateSnapshot | null>(null);
   const addrEditingRef = useRef(false);
@@ -513,7 +499,6 @@ export function ShellApp() {
   const suggestItemsRef = useRef<SuggestItem[]>([]);
   const suggestIndexRef = useRef(0);
   const lastActiveIdRef = useRef<number | null>(null);
-  const firstStateRef = useRef(true);
   const copyTimerRef = useRef<number | null>(null);
   const statHideRef = useRef<number | null>(null);
   const suggestTimerRef = useRef<number | null>(null);
@@ -535,69 +520,26 @@ export function ShellApp() {
   const extensions = state?.extensions || [];
   const suggestOpen = suggestItems.length > 0;
 
-  // ==== 地址栏宽度计算 ====
-
-  const collapseWidth = useCallback((text: string): number => {
-    const input = addrInputRef.current;
-    if (!input) return 168;
-    if (!measCtxRef.current) measCtxRef.current = document.createElement('canvas').getContext('2d');
-    const ctx = measCtxRef.current;
-    if (!ctx) return 168;
-    const cs = getComputedStyle(input);
-    ctx.font = `${cs.fontStyle || 'normal'} ${cs.fontWeight || '400'} ${cs.fontSize} ${cs.fontFamily}`;
-    const w = Math.ceil(ctx.measureText(text || '').width);
-    return Math.max(112, w + ADDR_CHROME + 6);
-  }, []);
-
-  const expandedWidth = useCallback((): number => {
-    const wrap = addrWrapRef.current;
-    const area = wrap?.parentElement;
-    if (!wrap || !area) return 420;
-    const cs = getComputedStyle(area);
-    const gap = parseFloat(cs.columnGap || cs.gap || '6') || 6;
-    let used = 0;
-    let n = 0;
-    for (const child of Array.from(area.children)) {
-      if (child === wrap) continue;
-      const ccs = getComputedStyle(child);
-      if (ccs.display === 'none') continue;
-      used += child.getBoundingClientRect().width;
-      n += 1;
-    }
-    return Math.max(220, Math.round(area.clientWidth - used - gap * n));
-  }, []);
-
   // ==== 状态快照 ====
 
-  const applyState = useCallback(
-    (snap: StateSnapshot) => {
-      setState(snap);
-      const active = snap.tabs.find((t) => t.id === snap.activeId);
-      if (!active) return;
-      if (lastActiveIdRef.current !== active.id) {
-        addrEditingRef.current = false;
-        setAddrEditing(false);
-        setSuggestItems([]);
-        setFindOpen(false);
-        setFindCount('');
-        suggestItemsRef.current = [];
-        findOpenRef.current = false;
-        if (lastActiveIdRef.current !== null) api.action('page.findStop');
-      }
-      lastActiveIdRef.current = active.id;
-      if (!addrEditingRef.current) {
-        const text = prettyUrl(active.url);
-        setAddrValue(text);
-        setAddrWidth(collapseWidth(text));
-      }
-      setLoading(!!active.loading);
-      if (firstStateRef.current) {
-        firstStateRef.current = false;
-        requestAnimationFrame(() => setAddrReady(true));
-      }
-    },
-    [collapseWidth],
-  );
+  const applyState = useCallback((snap: StateSnapshot) => {
+    setState(snap);
+    const active = snap.tabs.find((t) => t.id === snap.activeId);
+    if (!active) return;
+    if (lastActiveIdRef.current !== active.id) {
+      addrEditingRef.current = false;
+      setAddrEditing(false);
+      setSuggestItems([]);
+      setFindOpen(false);
+      setFindCount('');
+      suggestItemsRef.current = [];
+      findOpenRef.current = false;
+      if (lastActiveIdRef.current !== null) api.action('page.findStop');
+    }
+    lastActiveIdRef.current = active.id;
+    if (!addrEditingRef.current) setAddrValue(prettyUrl(active.url));
+    setLoading(!!active.loading);
+  }, []);
 
   // 加载状态变化：轮换文案 + 完成提示
   useEffect(() => {
@@ -686,7 +628,6 @@ export function ShellApp() {
     setAddrEditing(true);
     const tab = stateRef.current?.tabs.find((t) => t.id === stateRef.current?.activeId);
     if (tab && tab.url) setAddrValue(tab.url);
-    setAddrWidth(expandedWidth());
   };
 
   const onAddrBlur = (): void => {
@@ -699,9 +640,7 @@ export function ShellApp() {
         setAddrEditing(false);
         hideSuggest();
         const tab = stateRef.current?.tabs.find((t) => t.id === stateRef.current?.activeId);
-        const text = prettyUrl(tab ? tab.url : '');
-        setAddrValue(text);
-        setAddrWidth(collapseWidth(text));
+        setAddrValue(prettyUrl(tab ? tab.url : ''));
       }
     }, 60);
   };
@@ -731,9 +670,7 @@ export function ShellApp() {
       setAddrEditing(false);
       addrInputRef.current?.blur();
       const tab = stateRef.current?.tabs.find((t) => t.id === stateRef.current?.activeId);
-      const text = prettyUrl(tab ? tab.url : '');
-      setAddrValue(text);
-      setAddrWidth(collapseWidth(text));
+      setAddrValue(prettyUrl(tab ? tab.url : ''));
       return;
     }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -860,28 +797,20 @@ export function ShellApp() {
     api.chromeHeight(Math.max(40, Math.round(bandH + suggestH)));
   }, [bandH, suggestH]);
 
-  // 打开建议时记录下拉位置（相对窗口）
+  // 打开建议时记录下拉位置（相对窗口）；地址栏本身由 flex 铺满中间区域
   useLayoutEffect(() => {
     if (!suggestOpen) return;
-    const wrap = addrWrapRef.current;
-    if (!wrap) return;
-    const rect = wrap.getBoundingClientRect();
-    const width = Math.min(window.innerWidth - rect.left - 12, Math.max(rect.width, 440));
-    setSuggestAnchor({ left: Math.round(rect.left), width: Math.round(Math.max(300, width)) });
-  }, [suggestOpen, bandH, addrWidth]);
-
-  // 窗口尺寸变化时重算地址栏宽度
-  useEffect(() => {
-    const onResize = (): void => {
-      if (addrEditingRef.current) setAddrWidth(expandedWidth());
-      else {
-        const tab = stateRef.current?.tabs.find((t) => t.id === stateRef.current?.activeId);
-        setAddrWidth(collapseWidth(prettyUrl(tab ? tab.url : '')));
-      }
+    const measure = (): void => {
+      const wrap = addrWrapRef.current;
+      if (!wrap) return;
+      const rect = wrap.getBoundingClientRect();
+      const width = Math.min(window.innerWidth - rect.left - 12, Math.max(rect.width, 440));
+      setSuggestAnchor({ left: Math.round(rect.left), width: Math.round(Math.max(300, width)) });
     };
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, [collapseWidth, expandedWidth]);
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [suggestOpen, bandH]);
 
   // ==== 工具栏 / 窗口动作 ====
 
@@ -1183,12 +1112,7 @@ export function ShellApp() {
             <div className={s.addrArea}>
               <div
                 ref={addrWrapRef}
-                className={mergeClasses(
-                  s.addrWrap,
-                  addrEditing ? s.addrWrapEditing : undefined,
-                  addrReady ? undefined : s.addrNoAnim,
-                )}
-                style={{ width: addrWidth }}
+                className={mergeClasses(s.addrWrap, addrEditing ? s.addrWrapEditing : undefined)}
                 onClick={() => addrInputRef.current?.focus()}
               >
                 {activeInternal ? (
@@ -1218,26 +1142,6 @@ export function ShellApp() {
                     <span className={s.statText}>{statText}</span>
                   </div>
                 ) : null}
-                <Tooltip content="收藏 (Ctrl+D)" relationship="label">
-                  <Button
-                    appearance="subtle"
-                    className={mergeClasses(s.starBtn, state?.bookmarked ? s.starOn : undefined)}
-                    icon={
-                      <UiIcon
-                        icon={
-                          state?.bookmarked ? 'fluent:star-16-filled' : 'fluent:star-16-regular'
-                        }
-                        width={16}
-                        height={16}
-                      />
-                    }
-                    aria-label="收藏"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void api.action('bookmark.dialog');
-                    }}
-                  />
-                </Tooltip>
               </div>
 
               {extensions.length ? (
@@ -1265,12 +1169,38 @@ export function ShellApp() {
                   ))}
                 </div>
               ) : null}
+            </div>
 
+            <div className={s.rightBtns}>
+              <Tooltip content="下载内容" relationship="label" withArrow>
+                <Button
+                  appearance="subtle"
+                  className={s.toolBtn}
+                  icon={<UiIcon icon="fluent:arrow-download-20-regular" width={20} height={20} />}
+                  aria-label="下载内容"
+                  onClick={() => api.action('ui.openInternal', { name: 'downloads' })}
+                />
+              </Tooltip>
+              <Tooltip content="收藏 (Ctrl+D)" relationship="label" withArrow>
+                <Button
+                  appearance="subtle"
+                  className={mergeClasses(s.toolBtn, state?.bookmarked ? s.starOn : undefined)}
+                  icon={
+                    <UiIcon
+                      icon={state?.bookmarked ? 'fluent:star-20-filled' : 'fluent:star-20-regular'}
+                      width={20}
+                      height={20}
+                    />
+                  }
+                  aria-label="收藏"
+                  onClick={() => void api.action('bookmark.dialog')}
+                />
+              </Tooltip>
               <Tooltip content="菜单" relationship="label" withArrow>
                 <Button
                   ref={menuBtnRef}
                   appearance="subtle"
-                  className={s.menuBtn}
+                  className={s.toolBtn}
                   icon={
                     <UiIcon icon="fluent:line-horizontal-1-20-regular" width={20} height={20} />
                   }

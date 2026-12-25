@@ -10,6 +10,7 @@ declare global {
       onState: (fn: (state: StateSnapshot) => void) => () => void;
       onCommand: (fn: (cmd: UiCommand) => void) => () => void;
       onTheme: (fn: (theme: Theme) => void) => () => void;
+      onDialogShown: (fn: () => void) => () => void;
       platform: string;
     };
     skystarPanel?: {

@@ -135,6 +135,7 @@ async function boot(): Promise<void> {
           try {
             showAppMenu(w, 40, 48);
             await new Promise((r) => setTimeout(r, 800));
+            await new Promise((r) => setTimeout(r, 800));
             const panelWin = BrowserWindow.getAllWindows().find((x) => x !== w && x.isVisible());
             if (panelWin) await debug.capture(panelWin.webContents, process.env.SKYSTAR_SHOT_MENU);
             else console.log('[menu-shot] panel not found');

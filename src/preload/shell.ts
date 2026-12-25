@@ -39,6 +39,21 @@ ipcRenderer.on('page:theme', (_event: IpcRendererEvent, theme: Theme) => {
   }
 });
 
+// 书签弹窗等小窗在真正 show 之后才播打开动画
+const shownHandlers = new Set<() => void>();
+let dialogShown = false;
+
+ipcRenderer.on('dialog:shown', () => {
+  dialogShown = true;
+  for (const fn of shownHandlers) {
+    try {
+      fn();
+    } catch (e) {
+      console.error(e);
+    }
+  }
+});
+
 contextBridge.exposeInMainWorld('skystar', {
   action: (name: string, payload?: Record<string, unknown>) =>
     ipcRenderer.invoke('ui:action', name, payload || {}),
@@ -55,6 +70,11 @@ contextBridge.exposeInMainWorld('skystar', {
   onTheme: (fn: (theme: Theme) => void) => {
     themeHandlers.add(fn);
     return () => themeHandlers.delete(fn);
+  },
+  onDialogShown: (fn: () => void) => {
+    if (dialogShown) fn();
+    shownHandlers.add(fn);
+    return () => shownHandlers.delete(fn);
   },
   platform: process.platform,
 });
