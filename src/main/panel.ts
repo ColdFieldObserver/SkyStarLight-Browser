@@ -77,7 +77,6 @@ export function closePanel(): void {
   if (panel && !panel.isDestroyed()) {
     // 窗口留着不销毁，下次弹出来就没有创建+首屏渲染的延迟
     if (panel.isVisible()) panel.hide();
-    // 同步卸载渲染层里的旧卡片：否则复用窗口下次 show 会先贴出上一次菜单的纹理
     panel.webContents.send('panel:clear');
   }
 }
@@ -188,14 +187,36 @@ export function openMenu(opts: OpenMenuOptions): Promise<BrowserWindow | null> |
     }
     const theme = getTheme();
     const payload: PanelPayload = { items: list, width, theme, seq: mySeq };
-    // 隐藏期间不提前 setBounds：等实测高度出来后一次性摆到最终位置尺寸再 show，避免两次缩放
+    // 隐藏期间先渲染卡片并量出实测高度，得到最终窗口宽高后再进入预绘阶段
     p.webContents.send('panel:items', payload);
     const measured = await waitRendered(mySeq);
     if (mySeq !== openSeq || p.isDestroyed()) return null;
     const cardH = measured && measured > 0 ? measured : height;
     const winH = cardH + PAD * 2;
     const pos = clampToWorkArea(originX, originY, winW, winH, win);
-    p.setBounds({ x: pos.x, y: pos.y, width: winW, height: winH });
+    // 屏外预绘：隐藏窗口不跑合成帧，直接改尺寸再 show 会让 DWM 先贴旧纹理或旧尺寸半截 tile；
+    // 而放在目标位置透明预热也无法保证 opacity 恢复前新帧已提交。
+    // 因此在所有显示器最左边界之外以最终宽高 showInactive（不抢焦点、不在任何屏幕可见），
+    // 跑完两帧 rAF 并留出光栅化缓冲后纯平移回目标位置，用户看到的第一帧就是完整菜单。
+    // offX 与目标 pos.x 差值取 step 整数倍（step 保证乘缩放比后为整数物理像素），减小高 DPR 平移带来的尺寸舍入变化。
+    const displays = screen.getAllDisplays();
+    const minX = displays.length ? Math.min(...displays.map((d) => d.bounds.x)) : 0;
+    const scale = screen.getDisplayNearestPoint(pos).scaleFactor || 1;
+    const step = Number.isInteger(2 * scale) ? 2 : 4;
+    const rawOffX = minX - winW - 64;
+    const offX = pos.x - Math.round((pos.x - rawOffX) / step) * step;
+    p.setBounds({ x: offX, y: pos.y, width: winW, height: winH });
+    if (!p.isVisible()) p.showInactive();
+    await Promise.race([
+      p.webContents
+        .executeJavaScript(
+          'new Promise(function (r) { requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(r, 20); }); }); })',
+        )
+        .catch(() => null),
+      new Promise((r) => setTimeout(r, 150)),
+    ]);
+    if (mySeq !== openSeq || p.isDestroyed()) return null;
+    p.setPosition(pos.x, pos.y);
     if (!p.isVisible()) p.show();
     if (!p.isFocused()) {
       p.focus();
