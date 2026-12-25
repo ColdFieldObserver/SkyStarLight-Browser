@@ -4,13 +4,27 @@ out/
 dist/
 dist-*/
 *.tsbuildinfo
+*.tgz
+.cache/
+coverage/
 
 # 调试与临时文件
 .debug/
 *.log
+pnpm-debug.log*
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 *.local
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
 .DS_Store
 Thumbs.db
+desktop.ini
 .vscode/
 .idea/
 .vs/
