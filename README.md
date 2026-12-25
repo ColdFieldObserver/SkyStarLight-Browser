@@ -14,7 +14,7 @@ SkyStarLight Browser 是一个 Fluent 风格的 Chromium 内核浏览器外壳�
 - 多标签页：新建 / 关闭 / 切换 / 拖拽排序 / 中键关闭 / 右键菜单 / 标签休眠与唤醒
 - 地址栏：网址与搜索词自动判别（放行 `view-source:` 源码链接）、历史建议下拉、安全状态图标、固定铺满工具栏中间区域；右侧依次为下载、收藏、菜单按钮
 - 导航：前进 / 后退 / 刷新 / 停止 / 主页、加载进度条与轮换加载文案
-- 书签栏 + 书签管理、历史记录、下载管理、扩展管理、设置页
+- 书签栏 + 书签管理、历史记录、下载管理、扩展管理、侧边栏设置页（Win11 Fluent 导航，Router 切换各分区）
 - 扩展：支持 crx / zip / 已解压目录安装，支持按 Chrome 应用商店 / Edge 加载项链接或 32 位 ID 直装
 - 页面内查找、缩放、DevTools、打印、查看网页源代码（菜单 / 右键 / Ctrl+U，新标签页以 `view-source:` 打开）、原生右键菜单（自绘 Fluent 菜单面板）
 - Chrome 同款快捷键
@@ -62,7 +62,7 @@ src/
     shell/           外壳（横向标签栏、工具栏、地址栏、建议、查找栏、书签栏）
     panel/           自绘菜单面板（独立透明窗口）
     bookmark/        收藏对话框（独立透明窗口）
-    pages/           内部页面入口（13 个 HTML）与 views/*View.tsx
+    pages/           内部页面入口（7 个 HTML）与 views/*View.tsx（含 6 个设置分区视图）
     components/      Page.tsx：内部页共用骨架与列表行
     dialog.tsx       基于 Fluent Dialog 的 alert / confirm / prompt
     theme/           AppThemeProvider 与深浅模式解析
@@ -78,7 +78,7 @@ assets/ build/       品牌图与打包图标
 
 - 主题只保存两项：`appearance.mode`（`system` / `light` / `dark`）与 `search`（默认引擎、引擎模板表）。用户改动写到 `userData/theme.json`，恢复默认即删除该覆盖文件。
 - 主进程把深浅模式写入 `nativeTheme.themeSource`，并在主题变化后广播 `page:theme`；渲染层 `AppThemeProvider` 按解析结果切换 Fluent UI 的 `webLightTheme` / `webDarkTheme`。
-- 内部页地址：`skystar://newtab/`、`skystar://settings/`、`skystar://theme/` 等；外壳、面板与书签弹窗分别是 `skystar://app/shell/index.html`、`skystar://app/panel/index.html`、`skystar://bookmark/`。
+- 内部页地址：`skystar://newtab/`、`skystar://settings/`、`skystar://history/` 等；设置页各分区走 `skystar://settings/[page]`（如 `skystar://settings/theme`），由左侧侧边栏与前端 Router 在同页切换；外壳、面板与书签弹窗分别是 `skystar://app/shell/index.html`、`skystar://app/panel/index.html`、`skystar://bookmark/`。
 - 图标：本地 `@iconify-json/fluent` 子集（`UiIcon` 直接同步渲染 SVG，命名形如 `fluent:arrow-left-20-regular`），离线可用，不依赖 Iconify 运行时与在线 API，避免首帧空占位再补图标的闪动。
 
 ## 协作

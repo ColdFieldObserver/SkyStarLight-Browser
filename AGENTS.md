@@ -5,7 +5,7 @@
 ## 项目定位
 
 - Electron 桌面浏览器外壳：不改 Chromium 内核，所有功能在应用层。
-- 技术栈固定：**Electron 45.8.2 + Vite 8.4.1 + React 19.2.9 + TypeScript 7.1.2 + Griffel（`@griffel/react` 1.7.8）**，构建用 `electron-vite 6.0.0`；组件与设计令牌来自 **`@fluentui/react-components` v9**，图标使用 **`@iconify-json/fluent` 本地子集**（`UiIcon` 直接读 JSON 同步渲染 SVG，不用 `@iconify/react` 的异步状态机）。
+- 技术栈固定：**Electron 45.8.2 + Vite 8.4.1 + React 19.2.9 + TypeScript 7.1.2 + Griffel（`@griffel/react` 1.7.8）+ react-router-dom 7**，构建用 `electron-vite 6.0.0`；组件与设计令牌来自 **`@fluentui/react-components` v9**，图标使用 **`@iconify-json/fluent` 本地子集**（`UiIcon` 直接读 JSON 同步渲染 SVG，不用 `@iconify/react` 的异步状态机）。
 - 包管理器：`pnpm@12.18.0`。包名 `skystarlight-browser`，产品名 `SkyStarLight Browser`，协议 `skystar://`，数据目录 `%APPDATA%\SkyStarLight Browser\`。preload 桥为 `window.skystar` / `window.skystarPanel` / `window.skystarPage`。
 - 分支 `feat/stage-one` 上分阶段开发；不直接推主分支，合并走 PR。
 
@@ -29,15 +29,15 @@ pnpm icons:fluent   # 按 tools/extract-fluent.mjs 的名单从 @iconify-json/fl
   - `SKYSTAR_SHOW=1` 窗口显示在屏幕内、`SKYSTAR_WAIT=<ms>` 执行后等待；
   - `SKYSTAR_SHOT=<shell.png>` 截外壳窗口、`SKYSTAR_SHOT_PAGE=<page.png>` 截当前标签页、`SKYSTAR_SHOT_MENU=<menu.png>` 打开应用菜单并截面板；
   - `SKYSTAR_EXEC=<js>` 在标签页里执行脚本后再截 `SKYSTAR_SHOT_PAGE`；`SKYSTAR_EXEC_SHELL=<js>` 在外壳里执行，并以 `SKYSTAR_SHOT_EXTRA=<png>` 截第一个可见的额外交互窗口（书签弹窗 / 菜单面板）；
-  - 命令行参数可带起始地址：`electron . skystar://theme/`。
+  - 命令行参数可带起始地址：`electron . skystar://settings/theme`。
   - 注意：只有设置了 `SKYSTAR_SHOT` 或 `SKYSTAR_SHOT_PAGE` 才会进入自动截图并退出，否则进程会一直开着。
 - 原生模块 / 工具脚本在 `tools/`；`assets/`、`build/`、`theme/` 与生成的 `src/renderer/icons/fluent.json` 在 `.prettierignore` 里。
 
 ## 架构速览
 
 - `src/main/index.ts`：入口。注册 `skystar` scheme → `app.whenReady()` → 载入 store、session、协议、IPC、面板、滚动条、快捷键、主窗口。
-- `src/main/protocol.ts`：`skystar://` 协议。开发期（存在 `ELECTRON_RENDERER_URL`）除 `/api/*`、`/icon/*`、`/asset/*` 外代理到 Vite（`/pages/<name>.html`、`/pages/main.ts`、`/shell/index.html`、`/panel/index.html`、`/bookmark/index.html`、`/bookmark/main.ts`）；生产期从 `out/renderer` 读文件。`PAGES` 集合列出所有内部页 host。
-- `src/shared/constants.ts`：应用身份常量（`APP_NAME` / `APP_SHORT_NAME` / `APP_SLUG` / `APP_ID` / `APP_VERSION` / `APP_REPO` / `APP_REPO_URL`），版本号读取 `package.json`，不要在别处硬编码。
+- `src/main/protocol.ts`：`skystar://` 协议。开发期（存在 `ELECTRON_RENDERER_URL`）除 `/api/*`、`/icon/*`、`/asset/*` 外代理到 Vite（`/pages/<name>.html`、`/pages/main.tsx`、`/shell/index.html`、`/panel/index.html`、`/bookmark/index.html`、`/bookmark/main.tsx`）；生产期从 `out/renderer` 读文件。`PAGES` 集合列出所有内部页 host；`skystar://settings/<section>` 这类设置页子路由在两种模式下都回落到 `pages/settings.html`，由前端 Router 渲染。
+- `src/shared/constants.ts`：应用身份常量（`APP_NAME` / `APP_SHORT_NAME` / `APP_SLUG` / `APP_ID` / `APP_VERSION` / `APP_REPO` / `APP_REPO_URL`），版本号读取 `package.json`，不要在别处硬编码；设置页子路由真值 `SETTINGS_SECTIONS` / `isSettingsSection` / `settingsSectionUrl` 也在这里。
 - `src/shared/appearance.ts`：`normalizeAppearanceMode`、`resolveScheme`、`BACKGROUND_COLORS`；主进程与渲染层共用同一套深浅判定。
 - `src/main/appearance.ts` + `src/shared/appearance.ts`：主进程把 `theme.appearance.mode` 写入 `nativeTheme.themeSource`；`appearance.apply()` 后通知窗口重绘与滚动条刷新。
 - `src/main/window.ts`：多窗口记录、内容区布局（`chromeHeight` 由外壳上报）、窗口按钮、`scheduleAll` / `broadcastTheme`（向所有 `skystar://` 页面发 `page:theme`）。
@@ -50,9 +50,10 @@ pnpm icons:fluent   # 按 tools/extract-fluent.mjs 的名单从 @iconify-json/fl
 - `src/renderer/shell/ShellApp.tsx`：外壳全部交互——React 重写：横向标签栏（拖拽排序、中键关闭、右键菜单、休眠样式、无痕标记；过多标签横向滚动 + 左右翻页按钮 + 滚轮，激活标签自动滚入可见区域）、标题栏拖动留白（`.titlebar` 为 `drag`，`.tabsArea` 与交互控件为 `no-drag`，`.dragFill` 始终保留至少 16px 可拖区）、窗口按钮、工具栏（地址栏 flex 铺满中间区域，右侧依次为下载 / 收藏 / 菜单）、建议下拉、查找栏、书签栏、加载文案轮换与进度条。外层由 `AppThemeProvider` 提供 Fluent 主题。
 - `src/renderer/panel/PanelApp.tsx`：自绘菜单面板。模块级订阅 `onItems` / `onClear` 并用 `useSyncExternalStore` 读快照（早于 React 挂载，不漏 IPC）；`closePanel` 会发 `panel:clear` 卸载旧卡片并作废未完成打开，因此每次打开都是全新 `<PanelInner key={payload.seq}>`，`active` 初值即 `-1`，`PanelInner` 保持 `backgroundThrottling: false`（`main/panel.ts`）以便隐藏时处理清空。渲染完在 `useLayoutEffect` 里量卡片 `offsetHeight` 并调 `window.skystarPanel.rendered(h, seq)`，主进程据此一次性定好宽高，先在所有显示器左侧之外的屏外点 `setBounds` + `showInactive()` 跑完两帧完成光栅化，再 `setPosition` 纯平移到目标位置（屏外 x 与目标 x 按物理像素网格相位对齐，避免高 DPR 下平移带来尺寸舍入漂移）；行高 30px、分隔线 1px + 上下各 5px 外边距、卡片上下 padding 6px、边框 1px，必须与 `main/panel.ts` 常量保持一致。
 - `src/renderer/bookmark/BookmarkApp.tsx`：收藏弹窗（420×258 透明小窗，四周 8px 真透明边，卡片圆角在卡片上裁，无阴影与黑色渐变；主题随 URL 首帧带入，窗口 show 后由 `dialog:shown` 触发一次进入动画，避免重复闪动；文件夹用 Fluent `Select`，新建文件夹选项为 `__new__`；保存后播放飞走动画再 `dialog.close`）。
-- `src/renderer/pages/main.tsx`：按 `document.body.dataset.page` 选 `views/*View.tsx`，挂 `AppThemeProvider` 与 `DialogHost`；启动时先 `apiGet('theme')` 再渲染，避免首帧深浅色闪烁。
-- `src/renderer/pages/views/*.tsx`：13 个内部页视图（Newtab / Settings / History / Bookmarks / Downloads / Extensions / Passwords / Privacy / Theme / Engines / About / Shortcuts / Error）。
-- `src/renderer/components/Page.tsx`：内部页共用骨架（`PageRoot` / `Wrap` / `Crumb` / `PageHead` / `Section` / `Card` / `Row` / `Grow` / `Name` / `Meta` / `Empty` / `Note` / `Code` / `Tag` / `LetterIco` / `IconTile` / `Kbd` / `FooterHint` / `FormGrid` / `Actions` / `Grid3`）。
+- `src/renderer/pages/main.tsx`：按 `document.body.dataset.page` 选 7 个顶层视图（Newtab / Settings / History / Bookmarks / Downloads / Extensions / Error），挂 `AppThemeProvider` 与 `DialogHost`；启动时先 `apiGet('theme')` 再渲染，避免首帧深浅色闪烁。
+- `src/renderer/pages/views/SettingsView.tsx`：设置体系总入口。左侧侧边栏 + `BrowserRouter`，默认 `/` 为常规设置，其余分区由 `Routes` 切到 `ThemeView` / `EnginesView` / `PasswordsView` / `PrivacyView` / `ShortcutsView` / `AboutView`；侧边栏导航项与路由表必须同步维护，宽屏侧栏 232px、≤720px 收成顶部横向滚动条（Griffel 的 `@media` 必须写在每条样式规则内部，不能放 `makeStyles` 顶层）。
+- `src/renderer/pages/views/*.tsx`：7 个顶层视图 + 6 个设置分区视图（Theme / Engines / Passwords / Privacy / Shortcuts / About，由 `SettingsView` 的 Router 加载，不再有独立 HTML 入口）。
+- `src/renderer/components/Page.tsx`：内部页共用骨架（`PageRoot` / `Wrap` / `PageHead` / `Section` / `Card` / `Row` / `Grow` / `Name` / `Meta` / `Empty` / `Note` / `Code` / `Tag` / `LetterIco` / `IconTile` / `Kbd` / `FooterHint` / `FormGrid` / `Actions` / `Grid3`）。
 - `src/renderer/dialog.tsx`：基于 Fluent `Dialog` 的 `alertDialog` / `confirmDialog` / `promptDialog` 与 `DialogHost`。
 - `src/renderer/theme/index.tsx`：`AppThemeProvider`、`useAppTheme`（`theme` / `scheme` / `fluentTheme`）、`useSystemDark`、`useResolvedScheme`。
 - `src/renderer/icons/`：`index.ts` 注册 `fluent.json`；`UiIcon.tsx` 是唯一图标入口，接收 `fluent:*` 图标名；`fluent.json` 由 `tools/extract-fluent.mjs` 生成。
@@ -69,14 +70,16 @@ pnpm icons:fluent   # 按 tools/extract-fluent.mjs 的名单从 @iconify-json/fl
    - Griffel 类型不允许在同一条样式里把 `border` 简写与 `borderColor` / `borderWidth` 这类长写混用（包括 `:hover` / 子选择器里）；要改边框色就把整条 `border` 重写完整。
    - 带 `animationName` 的样式必须补 `'@media (prefers-reduced-motion: reduce)': { animationName: 'none' }`（或等价的极短时长）。
    - `global.css` 只保留全局重置、首帧底色与 `.drag` / `.no-drag` 的 `-webkit-app-region`；禁止在 `public/` 放 JS / CSS 再注入做功能增强。透明小窗（panel / bookmark）在入口 `main.tsx` 里把 `html` / `body` 内联背景设为 `transparent`。
-5. **图标**：统一走 `@/icons/UiIcon`，图标名是本地子集里的 Fluent 名称（如 `fluent:arrow-left-20-regular`、`fluent:star-16-filled`）。新增图标要先加进 `tools/extract-fluent.mjs` 的名单再跑 `pnpm icons:fluent`；不要直接导入整套 `@iconify-json/fluent`，不要引入 `@iconify/react` 在线加载（CSP 会拦且二次挂载会闪空占位）。主进程菜单里的 `/icon/<用途>` 由 `PanelApp.tsx` 的 `MENU_ICONS` 映射到 Fluent 图标，新增菜单图标要同步补映射。内部页无 favicon 时的标签图标由 `ShellApp.tsx` 的 `INTERNAL_TAB_ICONS` 映射。
-6. **内部页链接与资源**：内部页之间用规范绝对地址 `skystar://<page>/`（如 `skystar://settings/`、`skystar://newtab/`）；访问网页或同标签跳转才用 `location.href = url`。`/icon/*`、`/asset/*` 是运行时由 `skystar://` 协议提供的路径，不要改成 `import` 静态资源。
+5. **图标**：统一走 `@/icons/UiIcon`，图标名是本地子集里的 Fluent 名称（如 `fluent:arrow-left-20-regular`、`fluent:star-16-filled`）。新增图标要先加进 `tools/extract-fluent.mjs` 的名单再跑 `pnpm icons:fluent`；不要直接导入整套 `@iconify-json/fluent`，不要引入 `@iconify/react` 在线加载（CSP 会拦且二次挂载会闪空占位）。主进程菜单里的 `/icon/<用途>` 由 `PanelApp.tsx` 的 `MENU_ICONS` 映射到 Fluent 图标，新增菜单图标要同步补映射。内部页无 favicon 时的标签图标由 `ShellApp.tsx` 的 `INTERNAL_TAB_ICONS` 映射（设置页各分区共用 `settings` 键）。
+6. **内部页链接与资源**：非设置内部页之间用规范绝对地址 `skystar://<page>/`（如 `skystar://newtab/`、`skystar://history/`）；设置页各分区用 `skystar://settings/[page]`（如 `skystar://settings/theme`，无尾斜杠，由 `SETTINGS_SECTIONS` 登记），在设置页内部用 react-router 的 `<Link to>` / `useNavigate()` 切换，不要写 `location.href` 造成整页刷新。主进程 `openInternal` 会把已删除的旧设置分区名映射到对应设置路由，且已开着设置页时复用同一标签做前端路由切换。访问网页或同标签跳转才用 `location.href = url`。`/icon/*`、`/asset/*` 是运行时由 `skystar://` 协议提供的路径，不要改成 `import` 静态资源。
 7. **主题与深浅模式**（重要）：
    - 主题只有 `name`、`appearance.mode`（`system` / `light` / `dark`）、`search`（`engine` / `engines` / `homepage?`）。不要恢复主色、图标风格、圆角、动效、蛋仔、纵向侧栏等旧字段。
    - 默认主题在 `theme/theme.json`，用户覆盖写 `userData/theme.json`（`ThemePatch`）；`theme/set` / `theme/reset` 后主进程必须调用 `appearance.apply()`、`scrollbars.refresh()`、`scheduleAll()`、`broadcastTheme()`。
    - 主进程 `appearance.ts` 是 `nativeTheme.themeSource` 的唯一写入方。渲染层通过 `AppThemeProvider`（内部根据 `theme.appearance.mode` + `prefers-color-scheme` 选 `webLightTheme` / `webDarkTheme`）与 `useAppTheme()` 取当前主题；内部页在 `pages/main.tsx` 启动时先取主题再挂载。
-   - 主题页（`ThemeView.tsx`）只做深浅模式三选一：点选立即 `POST theme/set`（`{ appearance: { mode } }`），恢复默认调 `theme/reset` 并回读返回值；不写本地草稿防抖逻辑。
-8. **新页面 / 新入口**：新增内部页要同时补 `src/renderer/pages/<name>.html`（`<body data-page="<name>">`）、`views/<Name>View.tsx`、`pages/main.tsx` 的 `registry`、`electron.vite.config.ts` 的 `pageEntries`、`src/main/protocol.ts` 的 `PAGES`。新增 Vite 入口 key 不要重名（书签弹窗入口 key 为 `bookmark-dialog`，独立目录 `src/renderer/bookmark`）。
+   - 主题分区（`views/ThemeView.tsx`，路由 `skystar://settings/theme`）只做深浅模式三选一：点选立即 `POST theme/set`（`{ appearance: { mode } }`），恢复默认调 `theme/reset` 并回读返回值；不写本地草稿防抖逻辑。
+8. **新页面 / 新入口**：
+   - 新增独立内部页要同时补 `src/renderer/pages/<name>.html`（`<body data-page="<name>">`）、`views/<Name>View.tsx`、`pages/main.tsx` 的 `registry`、`electron.vite.config.ts` 的 `pageEntries`、`src/main/protocol.ts` 的 `PAGES`。新增 Vite 入口 key 不要重名（书签弹窗入口 key 为 `bookmark-dialog`，独立目录 `src/renderer/bookmark`）。
+   - 新增设置分区不要新建 HTML 入口：在 `src/shared/constants.ts` 的 `SETTINGS_SECTIONS` 登记路由名，在 `SettingsView.tsx` 的 `NAV` 与 `<Routes>` 补对应视图；`src/main/protocol.ts` 与 `ShellApp.tsx` 的 `prettyUrl` 会自动识别该子路由。
 9. **窗口与协议**：不要随便改 `skystar` scheme 名、`persist:skystar` / `incognito-skystar` 分区名、`appId`、`productName`、`main` 字段、preload 输出文件名（`out/preload/{shell,panel,page}.js`）。`contextIsolation: true`、`sandbox: true`、`nodeIntegration: false` 不要放宽；CSP 由协议响应头注入，不要在 HTML 里加冲突的 meta CSP。
 10. **素材与产物**：`out/`、`dist/`、`dist-*/`、`node_modules/`、`*.log`、`.debug/` 不入库；`assets/`、`build/`、`theme/`、生成的 `fluent.json` 不跑 Prettier。新增动画 / 视觉改动要附浅色 + 深色截图验证（1440 / 1024 / 375 宽度至少各过一遍，用 `SKYSTAR_SHOT*` 环境变量截图）。
 11. **滚动条**：不使用自定义图片或 `::-webkit-scrollbar` 伪元素；`src/main/scrollbars.ts` 按解析出的深浅注入 `scrollbar-color`（浅色 `#c8c8c8` / `#f3f3f3`，深色 `#616161` / `#202020`），换主题或系统深浅变化时 `scrollbars.refresh()`。
