@@ -8,6 +8,7 @@ import * as settings from './store/settings';
 import { buildPageContextMenu } from './menu';
 import * as debug from './debug';
 import * as appearance from './appearance';
+import * as status from './status';
 import type { TabInfo } from '@shared/types';
 
 let seq = 0;
@@ -299,6 +300,8 @@ export class TabManager {
     } catch {
       /* 忽略 */
     }
+    // 切标签时收起上一页残留的链接气泡，不能把旧链接带到新标签上
+    status.clearLinks(this.win);
     this.changed();
   }
 
@@ -576,6 +579,17 @@ export class TabManager {
     wc.on('did-finish-load', () => {
       if (tab.id === this.activeId) this.raise();
       void this.loadMetaIcon(tab);
+    });
+
+    // 鼠标指向链接：Chromium 的 target URL 事件（键盘焦点不会触发，走 preload 上报）
+    wc.on('update-target-url', (_e, url) => {
+      if (tab.id !== this.activeId) return;
+      status.setLink(this.win, 'hover', url || '');
+    });
+
+    // 主导航一开始就清掉旧页面的链接气泡，不能把上一页的链接挂到新页面上
+    wc.on('did-start-navigation', (_e, _url, _isInPlace, isMainFrame) => {
+      if (isMainFrame && tab.id === this.activeId) status.clearLinks(this.win);
     });
 
     wc.on('did-navigate', (_e, url) => {

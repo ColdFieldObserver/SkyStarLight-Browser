@@ -6,6 +6,7 @@ import * as settings from './store/settings';
 import * as bookmarks from './store/bookmarks';
 import * as sessionMod from './session';
 import * as appearance from './appearance';
+import * as status from './status';
 import type { StateSnapshot, ToolbarExtension, WindowState } from '@shared/types';
 import { APP_NAME, APP_SHORT_NAME, isSettingsSection, settingsSectionUrl } from '@shared/constants';
 
@@ -40,6 +41,18 @@ export function recordOf(wc: Electron.WebContents): WindowRecord | null {
   return null;
 }
 
+// 标签页 preload 上报的键盘焦点链接：只有当前活动标签的页面才能驱动地址气泡
+export function setFocusLink(wc: Electron.WebContents, url: string): void {
+  for (const r of records.values()) {
+    if (!r.tabs) continue;
+    const tab = r.tabs.tabs.find((t) => t.view && t.view.webContents === wc);
+    if (!tab) continue;
+    if (r.tabs.activeId !== tab.id) return;
+    status.setLink(r.win, 'focus', url);
+    return;
+  }
+}
+
 export function getMainWindow(): BrowserWindow | null {
   const r = current();
   return r && !r.win.isDestroyed() ? r.win : null;
@@ -61,6 +74,8 @@ export function layout(rec?: WindowRecord | null): void {
     width: Math.max(1, w),
     height: Math.max(1, h - r.chromeHeight),
   });
+  // 内容区尺寸或顶部外框变化时，可见的链接气泡跟着贴到新的左下角
+  status.syncStatus(r.win);
 }
 
 function snapshot(rec: WindowRecord): StateSnapshot {
@@ -219,6 +234,8 @@ export function createWindow(opts: { incognito?: boolean; startUrl?: string } = 
 
   win.once('ready-to-show', () => {
     rec.tabs?.raise();
+    // 预创建链接地址气泡窗口并开始加载，首次悬停不用再等窗口创建与页面初始渲染
+    status.warmup(win);
     // 自动化测试（截图/执行 JS）时把窗口挪到屏幕外面、只 showInactive：
     // 不抢焦点也不挡人，但窗口算"可见"，WebContentsView 才能截到图
     const testing =
@@ -254,9 +271,16 @@ export function createWindow(opts: { incognito?: boolean; startUrl?: string } = 
     layout(rec);
     saveBoundsDebounced(rec);
   });
-  win.on('move', () => saveBoundsDebounced(rec));
+  win.on('move', () => {
+    saveBoundsDebounced(rec);
+    status.syncStatus(win);
+  });
+  // 窗口失去焦点或最小化：键盘焦点链接的提示不能滞留
+  win.on('blur', () => status.clearLinks(win));
+  win.on('minimize', () => status.clearLinks(win));
   win.on('close', () => {
     if (rec.tabs) rec.tabs.quitting = true;
+    status.destroyStatus(win);
     saveBounds(rec);
     settings.flush();
   });

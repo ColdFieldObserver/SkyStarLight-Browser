@@ -299,4 +299,9 @@ export function registerIpc(): void {
       windowMod.scheduleState(rec);
     }
   });
+
+  // 键盘焦点落在链接上由标签页 preload 上报（鼠标悬停走 update-target-url）
+  ipcMain.on('page:link-focus', (event, url: unknown) => {
+    windowMod.setFocusLink(event.sender, typeof url === 'string' ? url : '');
+  });
 }

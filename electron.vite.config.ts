@@ -55,6 +55,7 @@ export default defineConfig({
           shell: resolve(__dirname, 'src/renderer/shell/index.html'),
           panel: resolve(__dirname, 'src/renderer/panel/index.html'),
           'bookmark-dialog': resolve(__dirname, 'src/renderer/bookmark/index.html'),
+          status: resolve(__dirname, 'src/renderer/status/index.html'),
           ...Object.fromEntries(
             pageEntries.map((name) => [
               name,

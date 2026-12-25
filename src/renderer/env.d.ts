@@ -22,6 +22,7 @@ declare global {
     };
     skystarPage?: {
       onTheme: (fn: (theme: Theme) => void) => () => void;
+      onLinkUrl: (fn: (url: string) => void) => () => void;
     };
   }
 }
