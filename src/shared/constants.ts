@@ -11,3 +11,23 @@ export const APP_ID = 'com.skystarlight.browser';
 export const APP_VERSION = String(pkg.version);
 export const APP_REPO = 'ColdFieldObserver/SkyStarLight-Browser';
 export const APP_REPO_URL = `https://github.com/${APP_REPO}`;
+
+// 设置页子路由：所有设置项都在 skystar://settings/ 下由前端 Router 切换，不再各占一个内部页 host
+export const SETTINGS_URL = 'skystar://settings/';
+export const SETTINGS_SECTIONS = [
+  'theme',
+  'engines',
+  'passwords',
+  'privacy',
+  'shortcuts',
+  'about',
+] as const;
+export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
+
+export function isSettingsSection(name: string): name is SettingsSection {
+  return (SETTINGS_SECTIONS as readonly string[]).includes(name);
+}
+
+export function settingsSectionUrl(section: SettingsSection): string {
+  return SETTINGS_URL + section;
+}

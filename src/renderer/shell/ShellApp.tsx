@@ -21,6 +21,7 @@ import {
 import { AppThemeProvider } from '@/theme';
 import { UiIcon } from '@/icons/UiIcon';
 import type { Bookmark, StateSnapshot, SuggestItem, TabInfo, UiCommand } from '@shared/types';
+import { isSettingsSection } from '@shared/constants';
 
 const api = window.skystar!;
 
@@ -28,12 +29,6 @@ const api = window.skystar!;
 
 const INTERNAL_TAB_ICONS: Record<string, string> = {
   newtab: 'fluent:star-16-regular',
-  theme: 'fluent:weather-sunny-16-regular',
-  engines: 'fluent:search-16-regular',
-  passwords: 'fluent:password-16-regular',
-  privacy: 'fluent:shield-checkmark-16-regular',
-  shortcuts: 'fluent:keyboard-16-regular',
-  about: 'fluent:info-16-regular',
   settings: 'fluent:settings-16-regular',
   history: 'fluent:history-16-regular',
   bookmarks: 'fluent:bookmark-16-regular',
@@ -55,7 +50,12 @@ function tabFluentIcon(t: TabInfo): string {
 function prettyUrl(url: string): string {
   if (!url) return '';
   if (url.startsWith('skystar://')) {
-    const host = url.slice('skystar://'.length).split('/')[0];
+    const rest = url.slice('skystar://'.length);
+    const host = rest.split('/')[0];
+    const section = /^settings\/([a-z0-9_-]+)\/?$/i.exec(rest);
+    if (host === 'settings' && section && isSettingsSection(section[1].toLowerCase())) {
+      return 'skystar://settings/' + section[1].toLowerCase();
+    }
     return host ? 'skystar://' + host : 'skystar://';
   }
   try {

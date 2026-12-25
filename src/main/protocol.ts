@@ -4,6 +4,7 @@ import path from 'node:path';
 import * as icons from './icons';
 import * as extensions from './extensions';
 import type { ApiHandler } from './api';
+import { isSettingsSection } from '@shared/constants';
 
 const RENDERER = path.join(app.getAppPath(), 'out', 'renderer');
 const ASSETS = icons.ASSETS;
@@ -17,12 +18,6 @@ const PAGES = new Set([
   'bookmark',
   'downloads',
   'extensions',
-  'passwords',
-  'privacy',
-  'theme',
-  'engines',
-  'about',
-  'shortcuts',
   'error',
 ]);
 
@@ -197,11 +192,15 @@ function makeHandler(api: ApiHandler) {
           if (isMainScript(p)) return proxyDev(devUrl, '/bookmark/main.tsx' + url.search);
         }
         if (PAGES.has(host)) {
-          if (p === '/' || p === '' || p === `/${host}.html`)
-            return proxyDev(devUrl, `/pages/${host}.html`);
           // 内部页 HTML 的 ./main.tsx 是按外层 skystar://<page>/ 解析的，
           // 必须映射到 Vite root 下的 /pages/main.tsx，否则 Vite 找不到入口直接 404。
           if (isMainScript(p)) return proxyDev(devUrl, '/pages/main.tsx' + url.search);
+          if (p === '/' || p === '' || p === `/${host}.html`)
+            return proxyDev(devUrl, `/pages/${host}.html`);
+          // 设置页子路由（skystar://settings/<section>）由前端 Router 接管，仍返回同一个入口 HTML
+          const section = /^\/([a-z0-9_-]+)\/?$/i.exec(p);
+          if (host === 'settings' && section && isSettingsSection(section[1].toLowerCase()))
+            return proxyDev(devUrl, '/pages/settings.html');
         }
         // Vite 模块、HMR、静态资源
         return proxyDev(devUrl, p + url.search);
@@ -231,15 +230,20 @@ function makeHandler(api: ApiHandler) {
       // skystar://newtab / skystar://settings 之类：内部页面
       const rel = p === '/' || p === '' ? '/' + host + '.html' : p;
 
-      // 页内链接写成 /about.html 时会被解析成 skystar://<当前host>/about.html，
-      // 不去纠正的话地址栏会越叠越长（比如 skystar://passwords/settings.html）。
-      // 这里统一跳到规范地址 skystar://about/
+      // 页内链接写成 /history.html 时会被解析成 skystar://<当前host>/history.html，
+      // 不去纠正的话地址栏会越叠越长（比如 skystar://settings/history.html）。
+      // 这里统一跳到规范地址 skystar://history/
       const m = /^\/([A-Za-z0-9_-]+)\.html$/.exec(rel);
       if (m && m[1].toLowerCase() !== host) {
         return Response.redirect('skystar://' + m[1].toLowerCase() + '/', 302);
       }
 
       if (PAGES.has(host)) {
+        // 设置页子路由（skystar://settings/<section>）直接回落到 settings.html，由前端 Router 渲染
+        const section = /^\/([a-z0-9_-]+)\/?$/i.exec(p);
+        if (host === 'settings' && section && isSettingsSection(section[1].toLowerCase())) {
+          return fileResponse(path.join(RENDERER, 'pages', 'settings.html'));
+        }
         const page = path.join(RENDERER, 'pages', `${host}.html`);
         if (fs.existsSync(page)) return fileResponse(page);
       }

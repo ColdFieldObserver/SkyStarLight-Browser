@@ -7,7 +7,7 @@ import * as bookmarks from './store/bookmarks';
 import * as sessionMod from './session';
 import * as appearance from './appearance';
 import type { StateSnapshot, ToolbarExtension, WindowState } from '@shared/types';
-import { APP_NAME, APP_SHORT_NAME } from '@shared/constants';
+import { APP_NAME, APP_SHORT_NAME, isSettingsSection, settingsSectionUrl } from '@shared/constants';
 
 // 多窗口：普通窗口 + 无痕窗口各自一套标签，统一在 records 里管
 interface WindowRecord {
@@ -293,13 +293,32 @@ export function createIncognitoWindow(startUrl?: string): BrowserWindow {
 export function openInternal(name: string, rec?: WindowRecord | null): void {
   const r = rec || current();
   if (!r || !r.tabs) return;
-  const url = 'skystar://' + (name === 'newtab' ? 'newtab' : name) + '/';
-  const exist = r.tabs.tabs.find((t) => t.url === url || t.url === url.slice(0, -1));
+  const tabs = r.tabs;
+  const setting = isSettingsSection(name);
+  const url = setting ? settingsSectionUrl(name) : 'skystar://' + name + '/';
+  const exist = tabs.tabs.find((t) => t.url === url || t.url === url.slice(0, -1));
   if (exist) {
-    r.tabs.activate(exist.id);
+    tabs.activate(exist.id);
     return;
   }
-  r.tabs.create({ url, activate: true });
+  if (setting) {
+    // 设置页各分区共用同一个标签：已开着设置页时直接改前端路由，不另开标签也不整页重载
+    const settingsTab = tabs.tabs.find((t) => /^skystar:\/\/settings(?:\/|$)/.test(t.url));
+    if (settingsTab) {
+      tabs.activate(settingsTab.id);
+      if (settingsTab.view && !settingsTab.hibernated) {
+        settingsTab.view.webContents
+          .executeJavaScript(
+            `history.pushState({}, '', ${JSON.stringify('/' + name)}); window.dispatchEvent(new PopStateEvent('popstate'));`,
+          )
+          .catch(() => tabs.go(url, settingsTab.id));
+      } else {
+        tabs.go(url, settingsTab.id);
+      }
+      return;
+    }
+  }
+  tabs.create({ url, activate: true });
 }
 
 export function focusMain(argv: string[]): void {
