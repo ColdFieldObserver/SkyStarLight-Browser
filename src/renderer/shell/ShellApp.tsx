@@ -220,15 +220,13 @@ const useStyles = makeStyles({
     color: tokens.colorNeutralForeground3,
     backgroundColor: 'transparent',
     cursor: 'pointer',
-    opacity: 0,
-    transitionProperty: 'background-color, color, opacity',
+    transitionProperty: 'background-color, color',
     transitionDuration: tokens.durationFaster,
     ':hover': {
       backgroundColor: tokens.colorNeutralBackground3Pressed,
       color: tokens.colorNeutralForeground1,
     },
   },
-  tabCloseVisible: { opacity: 1 },
   inco: {
     display: 'inline-flex',
     alignItems: 'center',
@@ -1101,10 +1099,7 @@ export function ShellApp() {
                           type="button"
                           data-tab-close
                           aria-label="关闭标签页"
-                          className={mergeClasses(
-                            s.tabClose,
-                            active || draggingId === t.id ? s.tabCloseVisible : undefined,
-                          )}
+                          className={s.tabClose}
                           onClick={(e) => {
                             e.stopPropagation();
                             api.action('tab.close', { id: t.id });
