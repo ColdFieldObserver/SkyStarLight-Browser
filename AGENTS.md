@@ -1,6 +1,6 @@
 # AGENTS.md — SkyStarLight Browser 开发约定
 
-本文件面向在本仓库工作的 AI / 协作者。改代码前先读这里，再读相关源码；不要照搬 `PidanUI-Browser` 的 Vue / Reka / SCSS 写法，本项目是 React + Fluent UI v9。
+本文件面向在本仓库工作的 AI / 协作者。改代码前先读这里，再读相关源码；功能实现以祖先项目 `egge-browswer` 为基准（原生 JS / HTML / CSS，见下文项目沿革），但不要照搬其原生 JS / DOM 操作写法，本项目是 React + Fluent UI v9。
 
 ## 项目定位
 
