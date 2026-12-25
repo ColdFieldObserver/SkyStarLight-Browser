@@ -11,7 +11,7 @@ SkyStarLight Browser 是一个 Fluent 风格的 Chromium 内核浏览器外壳�
 
 ## 功能
 
-- 多标签页：新建 / 关闭 / 切换 / 拖拽排序 / 中键关闭 / 右键菜单 / 标签休眠与唤醒
+- 多标签页：新建 / 关闭 / 切换 / 拖拽排序 / 中键关闭 / 右键菜单 / 标签休眠与唤醒；可选纵向标签栏（左侧全高侧栏，宽度 150–320px 可调，选中项带左侧强调色条）
 - 地址栏：网址与搜索词自动判别（放行 `view-source:` 源码链接）、历史建议下拉、安全状态图标、固定铺满工具栏中间区域；右侧依次为下载、收藏、菜单按钮
 - 导航：前进 / 后退 / 刷新 / 停止 / 主页、加载进度条与轮换加载文案
 - 链接地址预览：鼠标指向链接或键盘焦点落在链接上时，窗口左下角以透明小窗淡入显示链接地址（焦点优先，显隐只有淡入淡出）
@@ -24,7 +24,7 @@ SkyStarLight Browser 是一个 Fluent 风格的 Chromium 内核浏览器外壳�
 - 本地加密密码库（PBKDF2-SHA256 + AES-256-GCM + safeStorage）
 - 隐私与安全：缓存 / Cookie / 站点数据清理、站点权限规则与请求日志
 - 本机账户 + `SyncProvider` 接口（云同步留位）
-- **主题与外观只保留深浅模式**（跟随系统 / 浅色 / 深色，默认跟随系统），改动即时生效并自动保存；配色由 Fluent UI 的 `webLightTheme` / `webDarkTheme` 令牌统一提供
+- **主题与外观**：深浅模式（跟随系统 / 浅色 / 深色，默认跟随系统）与主色调色板（9 个预设强调色 + 自定义取色 / 十六进制），改动即时生效并自动保存；主色只替换 Fluent 品牌强调色令牌（按钮、选中条、进度条、焦点等），背景与文字仍用中性色，亮色强调色自动适配深色前景字
 - 自更新：检查 GitHub Release，按镜像下载并静默覆盖安装
 
 ## 开发
@@ -67,7 +67,7 @@ src/
     pages/           内部页面入口（7 个 HTML）与 views/*View.tsx（含 6 个设置分区视图）
     components/      Page.tsx：内部页共用骨架与列表行
     dialog.tsx       基于 Fluent Dialog 的 alert / confirm / prompt
-    theme/           AppThemeProvider 与深浅模式解析
+    theme/           AppThemeProvider、强调色主题生成与深浅模式解析
     icons/           UiIcon：直接同步渲染本地 Fluent 子集 SVG
     styles/          global.css：仅全局重置与标题栏拖拽区
     api.ts format.ts 内部页请求与展示格式化工具
@@ -78,8 +78,9 @@ assets/ build/       品牌图与打包图标
 
 ## 主题与协议
 
-- 主题只保存两项：`appearance.mode`（`system` / `light` / `dark`）与 `search`（默认引擎、引擎模板表）。用户改动写到 `userData/theme.json`，恢复默认即删除该覆盖文件。
-- 主进程把深浅模式写入 `nativeTheme.themeSource`，并在主题变化后广播 `page:theme`；渲染层 `AppThemeProvider` 按解析结果切换 Fluent UI 的 `webLightTheme` / `webDarkTheme`。
+- 主题只保存 `appearance.mode`（`system` / `light` / `dark`）、`appearance.accent`（强调色，默认 `#0f6cbd`）与 `search`（默认引擎、引擎模板表）。用户改动写到 `userData/theme.json`，恢复默认即删除该覆盖文件。
+- 主进程把深浅模式写入 `nativeTheme.themeSource`，并在主题变化后广播 `page:theme`；渲染层 `AppThemeProvider` 按解析结果选择 `webLightTheme` / `webDarkTheme`；设置强调色时由单个色值生成 16 阶 Fluent 品牌色阶并重建主题，中性色与状态色保持不变。
+- 标签栏布局（`tabLayout`: `horizontal` / `vertical`，`sidebarWidth`: 150–320，默认 216）保存在设置里；纵向模式下左侧全高侧栏承载标签，内容视图与链接地址气泡自动避开侧栏宽度。
 - 内部页地址：`skystar://newtab/`、`skystar://settings/`、`skystar://history/` 等；设置页各分区走 `skystar://settings/[page]`（如 `skystar://settings/theme`），由左侧侧边栏与前端 Router 在同页切换；外壳、面板、书签弹窗与链接气泡分别是 `skystar://app/shell/index.html`、`skystar://app/panel/index.html`、`skystar://bookmark/`、`skystar://app/status/index.html`。
 - 图标：本地 `@iconify-json/fluent` 子集（`UiIcon` 直接同步渲染 SVG，命名形如 `fluent:arrow-left-20-regular`），离线可用，不依赖 Iconify 运行时与在线 API，避免首帧空占位再补图标的闪动。
 
