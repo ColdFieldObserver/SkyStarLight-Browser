@@ -12,15 +12,10 @@ import HistoryView from './views/HistoryView';
 import BookmarksView from './views/BookmarksView';
 import DownloadsView from './views/DownloadsView';
 import ExtensionsView from './views/ExtensionsView';
-import PasswordsView from './views/PasswordsView';
-import PrivacyView from './views/PrivacyView';
-import ThemeView from './views/ThemeView';
-import EnginesView from './views/EnginesView';
-import AboutView from './views/AboutView';
-import ShortcutsView from './views/ShortcutsView';
 import ErrorView from './views/ErrorView';
 
 // ==== 内部页统一入口：按 body[data-page] 选视图，外面套主题与自定义对话框 ====
+// 设置页各分区由 SettingsView 内部的 Router 接管，不再单独占 HTML 入口
 
 const registry: Record<string, ComponentType> = {
   newtab: NewtabView,
@@ -29,12 +24,6 @@ const registry: Record<string, ComponentType> = {
   bookmarks: BookmarksView,
   downloads: DownloadsView,
   extensions: ExtensionsView,
-  passwords: PasswordsView,
-  privacy: PrivacyView,
-  theme: ThemeView,
-  engines: EnginesView,
-  about: AboutView,
-  shortcuts: ShortcutsView,
   error: ErrorView,
 };
 

@@ -16,29 +16,6 @@ const useStyles = makeStyles({
     margin: '0 auto',
     padding: '26px 28px 64px',
   },
-  crumb: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
-    marginBottom: '14px',
-    fontSize: '12px',
-    color: tokens.colorNeutralForeground3,
-    '> span': { color: tokens.colorNeutralForeground2 },
-  },
-  crumbLink: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    padding: '3px 8px 3px 4px',
-    borderRadius: tokens.borderRadiusMedium,
-    color: tokens.colorNeutralForeground2,
-    textDecoration: 'none',
-    fontSize: '12px',
-    ':hover': {
-      backgroundColor: tokens.colorNeutralBackground1Hover,
-      color: tokens.colorNeutralForeground1,
-    },
-  },
   head: {
     display: 'flex',
     alignItems: 'flex-start',
@@ -243,19 +220,6 @@ export function PageRoot({ children }: { children: ReactNode }) {
 export function Wrap({ children }: { children: ReactNode }) {
   const s = useStyles();
   return <div className={s.wrap}>{children}</div>;
-}
-
-export function Crumb({ label }: { label: string }) {
-  const s = useStyles();
-  return (
-    <div className={s.crumb}>
-      <a className={s.crumbLink} href="skystar://settings/">
-        <UiIcon icon="fluent:chevron-left-16-regular" width={12} height={12} />
-        设置
-      </a>
-      <span>{label}</span>
-    </div>
-  );
 }
 
 export function PageHead({

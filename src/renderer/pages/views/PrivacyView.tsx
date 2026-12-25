@@ -6,7 +6,6 @@ import { fmtDay, fmtSize, fmtTime, letterOf } from '@/format';
 import {
   Actions,
   Card,
-  Crumb,
   Empty,
   Grid3,
   Grow,
@@ -176,7 +175,6 @@ export default function PrivacyView() {
   return (
     <PageRoot>
       <Wrap>
-        <Crumb label="隐私与安全" />
         <PageHead title="隐私与安全" hint="谁想用摄像头、麦克风、位置，都要过这一关">
           <Button appearance="secondary" onClick={() => void load()}>
             刷新

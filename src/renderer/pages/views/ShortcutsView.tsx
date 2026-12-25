@@ -1,18 +1,7 @@
 import { useEffect, useState } from 'react';
 import { makeStyles, tokens } from '@fluentui/react-components';
 import { apiGet } from '@/api';
-import {
-  Card,
-  Crumb,
-  Empty,
-  Grow,
-  Kbd,
-  PageHead,
-  PageRoot,
-  Row,
-  Section,
-  Wrap,
-} from '@/components/Page';
+import { Card, Empty, Grow, Kbd, PageHead, PageRoot, Row, Section, Wrap } from '@/components/Page';
 import type { ShortcutGroup } from '@shared/types';
 
 // ==== 快捷键一览：只读展示 ====
@@ -52,7 +41,6 @@ export default function ShortcutsView() {
   return (
     <PageRoot>
       <Wrap>
-        <Crumb label="快捷键" />
         <PageHead title="快捷键" hint="目前是固定的，改键位要改 src/main/shortcuts.ts" />
 
         {!items.length ? (

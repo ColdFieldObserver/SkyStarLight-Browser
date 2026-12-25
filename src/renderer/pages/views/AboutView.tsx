@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button, ProgressBar, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { UiIcon } from '@/icons/UiIcon';
 import { apiGet, apiPost } from '@/api';
 import { fmtDate, mb } from '@/format';
 import {
   Card,
-  Crumb,
   Grow,
   IconTile,
   Meta,
@@ -71,6 +71,7 @@ const useStyles = makeStyles({
 
 export default function AboutView() {
   const s = useStyles();
+  const navigate = useNavigate();
   const [about, setAbout] = useState<AboutInfo | null>(null);
   const [latest, setLatest] = useState<UpdateCheckResult | null>(null);
   const [upName, setUpName] = useState('还没检查');
@@ -224,8 +225,6 @@ export default function AboutView() {
   return (
     <PageRoot>
       <Wrap>
-        <Crumb label="关于" />
-
         {about ? (
           <>
             <PageHead
@@ -333,10 +332,7 @@ export default function AboutView() {
                     <Name>浏览数据</Name>
                     <Meta>缓存、Cookie、历史、下载记录</Meta>
                   </Grow>
-                  <Button
-                    appearance="secondary"
-                    onClick={() => (location.href = 'skystar://privacy/')}
-                  >
+                  <Button appearance="secondary" onClick={() => navigate('/privacy')}>
                     去清理
                   </Button>
                 </Row>

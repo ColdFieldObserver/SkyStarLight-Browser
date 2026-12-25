@@ -3,18 +3,7 @@ import { Button, ProgressBar, makeStyles, mergeClasses, tokens } from '@fluentui
 import { UiIcon } from '@/icons/UiIcon';
 import { apiPost } from '@/api';
 import { useAppTheme } from '@/theme';
-import {
-  Card,
-  Crumb,
-  Grow,
-  Meta,
-  Name,
-  PageHead,
-  PageRoot,
-  Section,
-  Tag,
-  Wrap,
-} from '@/components/Page';
+import { Card, Grow, Meta, Name, PageHead, PageRoot, Section, Tag, Wrap } from '@/components/Page';
 import { normalizeAppearanceMode } from '@shared/appearance';
 import type { AppearanceMode, Theme } from '@shared/types';
 
@@ -185,7 +174,6 @@ export default function ThemeView() {
   return (
     <PageRoot>
       <Wrap>
-        <Crumb label="主题与外观" />
         <PageHead title="主题与外观" hint="改动会立即生效并自动保存，外壳和内部页面一起变">
           {status ? <span className={s.status}>{status}</span> : null}
           <Button appearance="secondary" disabled={busy} onClick={() => void reset()}>

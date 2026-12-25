@@ -7,7 +7,6 @@ import {
   Actions,
   Card,
   Code,
-  Crumb,
   Empty,
   FormGrid,
   Grow,
@@ -127,7 +126,6 @@ export default function EnginesView() {
   return (
     <PageRoot>
       <Wrap>
-        <Crumb label="搜索引擎" />
         <PageHead title="搜索引擎" hint="地址栏里输入的不是网址时，用默认引擎去搜">
           <Button appearance="primary" onClick={() => void save()}>
             {saved ? '已保存' : '保存'}

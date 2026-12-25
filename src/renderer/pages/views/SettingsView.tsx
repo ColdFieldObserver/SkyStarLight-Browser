@@ -1,10 +1,18 @@
 import { useEffect, useState } from 'react';
-import { Button, Input, Select, Switch, makeStyles, tokens } from '@fluentui/react-components';
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import {
+  Button,
+  Input,
+  Select,
+  Switch,
+  makeStyles,
+  mergeClasses,
+  tokens,
+} from '@fluentui/react-components';
 import { apiGet, apiPost } from '@/api';
 import {
   Card,
   Grow,
-  IconTile,
   Meta,
   Name,
   Note,
@@ -15,48 +23,60 @@ import {
   Wrap,
   Code,
 } from '@/components/Page';
-import type { AboutInfo, Settings, SyncStatus } from '@shared/types';
+import { UiIcon } from '@/icons/UiIcon';
+import AboutView from './AboutView';
+import EnginesView from './EnginesView';
+import PasswordsView from './PasswordsView';
+import PrivacyView from './PrivacyView';
+import ShortcutsView from './ShortcutsView';
+import ThemeView from './ThemeView';
+import type { Settings, SyncStatus } from '@shared/types';
 import { APP_NAME } from '@shared/constants';
 
-// ==== 设置总览：功能入口 + 常用开关 ====
+// ==== 设置体系：左侧侧边栏 + 前端 Router，所有设置项都在 skystar://settings/[page] 下切换 ====
 
 const NAV = [
   {
-    go: 'theme',
+    to: '/',
+    icon: 'fluent:settings-20-regular',
+    title: '常规',
+    desc: '主页、书签栏与休眠',
+  },
+  {
+    to: '/theme',
     icon: 'fluent:color-20-regular',
     title: '主题与外观',
     desc: '深浅模式，跟随系统或手动指定',
   },
   {
-    go: 'engines',
+    to: '/engines',
     icon: 'fluent:search-20-regular',
     title: '搜索引擎',
     desc: '改模板、加引擎、设默认',
   },
   {
-    go: 'passwords',
+    to: '/passwords',
     icon: 'fluent:lock-closed-20-regular',
     title: '密码与自动填充',
     desc: '本地加密密码库',
   },
   {
-    go: 'privacy',
+    to: '/privacy',
     icon: 'fluent:shield-checkmark-20-regular',
     title: '隐私与安全',
     desc: '清数据、站点权限规则',
   },
   {
-    go: 'shortcuts',
+    to: '/shortcuts',
     icon: 'fluent:keyboard-20-regular',
     title: '快捷键',
     desc: '全部键位一览',
   },
   {
-    go: 'about',
+    to: '/about',
     icon: 'fluent:info-20-regular',
     title: `关于 ${APP_NAME}`,
     desc: '版本信息、检查更新',
-    ver: true,
   },
 ];
 
@@ -69,70 +89,185 @@ const SLEEP_OPTIONS = [
 ];
 
 const useStyles = makeStyles({
-  navGrid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(3, 1fr)',
-    gap: '10px',
+  layout: {
+    display: 'flex',
+    height: '100%',
+    minHeight: 0,
+    backgroundColor: tokens.colorNeutralBackground3,
+    '@media (max-width: 720px)': { flexDirection: 'column' },
+  },
+  sidebar: {
+    flex: '0 0 232px',
+    width: '232px',
+    height: '100%',
+    overflowY: 'auto',
+    padding: '22px 12px',
+    backgroundColor: tokens.colorNeutralBackground2,
+    borderRight: `1px solid ${tokens.colorNeutralStroke2}`,
+    boxSizing: 'border-box',
     '@media (max-width: 720px)': {
-      gridTemplateColumns: 'repeat(2, 1fr)',
+      flex: '0 0 auto',
+      width: '100%',
+      height: 'auto',
+      maxHeight: '132px',
+      overflowX: 'auto',
+      overflowY: 'hidden',
+      display: 'flex',
+      alignItems: 'center',
+      gap: '4px',
+      padding: '10px 12px',
+      borderRight: 'none',
+      borderBottom: `1px solid ${tokens.colorNeutralStroke2}`,
     },
   },
-  ncard: {
-    appearance: 'none',
-    fontFamily: 'inherit',
-    textAlign: 'left',
+  brand: {
+    padding: '0 10px 16px',
+    fontSize: '15px',
+    lineHeight: '20px',
+    fontWeight: 600,
+    color: tokens.colorNeutralForeground1,
+    '@media (max-width: 720px)': { display: 'none' },
+  },
+  navLink: {
+    position: 'relative',
     display: 'flex',
     alignItems: 'center',
-    gap: '12px',
-    padding: '12px 14px',
-    borderRadius: tokens.borderRadiusXLarge,
-    border: `1px solid ${tokens.colorNeutralStroke2}`,
-    backgroundColor: tokens.colorNeutralBackground1,
-    boxShadow: tokens.shadow2,
-    color: tokens.colorNeutralForeground1,
-    cursor: 'pointer',
-    transitionProperty: 'background-color, border-color',
+    gap: '10px',
+    minHeight: '42px',
+    padding: '7px 10px 7px 12px',
+    marginBottom: '2px',
+    borderRadius: tokens.borderRadiusMedium,
+    color: tokens.colorNeutralForeground2,
+    textDecoration: 'none',
+    transitionProperty: 'background-color, color',
     transitionDuration: '120ms',
     ':hover': {
       backgroundColor: tokens.colorNeutralBackground1Hover,
-      border: `1px solid ${tokens.colorNeutralStroke1Hover}`,
+      color: tokens.colorNeutralForeground1,
     },
     ':focus-visible': {
       outlineStyle: 'solid',
       outlineWidth: '2px',
       outlineColor: tokens.colorStrokeFocus2,
-      outlineOffset: '2px',
+      outlineOffset: '-2px',
+    },
+    '@media (max-width: 720px)': {
+      flex: '0 0 auto',
+      marginBottom: 0,
+      minHeight: '34px',
+      padding: '6px 10px',
+    },
+    '@media (prefers-reduced-motion: reduce)': { transitionDuration: '0ms' },
+  },
+  // Win11 Fluent NavigationView 选中态：左侧 3px 垂直强调色条 + 选中图标着色
+  navActive: {
+    backgroundColor: tokens.colorNeutralBackground1Selected,
+    color: tokens.colorNeutralForeground1Selected,
+    '::before': {
+      content: '""',
+      position: 'absolute',
+      left: 0,
+      top: '7px',
+      bottom: '7px',
+      width: '3px',
+      borderRadius: '2px',
+      backgroundColor: tokens.colorBrandStroke1,
+    },
+    ':hover': {
+      backgroundColor: tokens.colorNeutralBackground1Selected,
+      color: tokens.colorNeutralForeground1Selected,
+    },
+    '@media (max-width: 720px)': {
+      '::before': {
+        left: '10px',
+        right: '10px',
+        top: 'auto',
+        bottom: 0,
+        width: 'auto',
+        height: '3px',
+        borderRadius: '2px 2px 0 0',
+      },
     },
   },
-  ntxt: {
+  navIcon: {
+    flex: '0 0 20px',
+    display: 'grid',
+    placeItems: 'center',
+  },
+  navActiveIcon: {
+    color: tokens.colorBrandForeground1,
+  },
+  navActiveTitle: {
+    fontWeight: 600,
+  },
+  navText: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '2px',
+    gap: '1px',
     minWidth: 0,
-    '> b': {
-      fontSize: '13.5px',
-      lineHeight: '18px',
-      fontWeight: 600,
-      color: tokens.colorNeutralForeground1,
-    },
-    '> span': {
-      fontSize: '11.5px',
-      lineHeight: '16px',
-      color: tokens.colorNeutralForeground3,
-      overflow: 'hidden',
-      textOverflow: 'ellipsis',
-      whiteSpace: 'nowrap',
-    },
+  },
+  navTitle: {
+    fontSize: '13px',
+    lineHeight: '18px',
+    fontWeight: 500,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  navDesc: {
+    fontSize: '11px',
+    lineHeight: '15px',
+    color: tokens.colorNeutralForeground3,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    '@media (max-width: 720px)': { display: 'none' },
+  },
+  main: {
+    flex: '1 1 auto',
+    minWidth: 0,
+    height: '100%',
+    overflow: 'hidden',
   },
   homepageField: { width: '240px' },
   sleepField: { width: '130px' },
   accountField: { width: '150px' },
 });
 
-export default function SettingsView() {
+function Sidebar() {
+  const s = useStyles();
+  const { pathname } = useLocation();
+  return (
+    <aside className={s.sidebar} aria-label="设置导航">
+      <div className={s.brand}>设置</div>
+      {NAV.map((item) => {
+        const active = pathname === item.to;
+        return (
+          <Link
+            key={item.to}
+            to={item.to}
+            aria-current={active ? 'page' : undefined}
+            className={mergeClasses(s.navLink, active && s.navActive)}
+          >
+            <span className={mergeClasses(s.navIcon, active && s.navActiveIcon)}>
+              <UiIcon icon={item.icon} width={20} height={20} />
+            </span>
+            <span className={s.navText}>
+              <span className={mergeClasses(s.navTitle, active && s.navActiveTitle)}>
+                {item.title}
+              </span>
+              <span className={s.navDesc}>{item.desc}</span>
+            </span>
+          </Link>
+        );
+      })}
+    </aside>
+  );
+}
+
+function GeneralSettings() {
   const s = useStyles();
   const [settings, setSettings] = useState<Settings | null>(null);
-  const [about, setAbout] = useState<AboutInfo | null>(null);
   const [sync, setSync] = useState<SyncStatus | null>(null);
   const [sleepMinutes, setSleepMinutes] = useState('5');
   const [accInput, setAccInput] = useState('');
@@ -154,13 +289,9 @@ export default function SettingsView() {
     let alive = true;
     (async () => {
       try {
-        const [st, ab] = await Promise.all([
-          apiGet<Settings>('settings'),
-          apiGet<AboutInfo>('about'),
-        ]);
+        const st = await apiGet<Settings>('settings');
         if (!alive) return;
         setSettings(st);
-        setAbout(ab);
         setSleepMinutes(String(st.sleepMinutes === 0 ? 0 : st.sleepMinutes || 5));
       } catch {
         /* 读不到设置就保持空态 */
@@ -171,10 +302,6 @@ export default function SettingsView() {
       alive = false;
     };
   }, []);
-
-  const go = (name: string) => {
-    location.href = 'skystar://' + name + '/';
-  };
 
   const save = async () => {
     if (!settings) return;
@@ -206,7 +333,7 @@ export default function SettingsView() {
     return (
       <PageRoot>
         <Wrap>
-          <PageHead title="设置" hint="读取中…" />
+          <PageHead title="常规" hint="读取中…" />
         </Wrap>
       </PageRoot>
     );
@@ -215,25 +342,7 @@ export default function SettingsView() {
   return (
     <PageRoot>
       <Wrap>
-        <PageHead title="设置" hint="常用开关放在这一页，其余的点进去改" />
-
-        <Section title="功能入口">
-          <div className={s.navGrid}>
-            {NAV.map((card) => (
-              <button key={card.go} type="button" className={s.ncard} onClick={() => go(card.go)}>
-                <IconTile icon={card.icon} />
-                <span className={s.ntxt}>
-                  <b>{card.title}</b>
-                  <span>
-                    {card.ver
-                      ? `版本 ${about?.app || '-'} · Electron ${about?.electron || '-'}`
-                      : card.desc}
-                  </span>
-                </span>
-              </button>
-            ))}
-          </div>
-        </Section>
+        <PageHead title="常规" hint="主页、书签栏、扩展与标签休眠" />
 
         <Section title="基础">
           <Card>
@@ -370,5 +479,34 @@ export default function SettingsView() {
         </Section>
       </Wrap>
     </PageRoot>
+  );
+}
+
+function SettingsLayout() {
+  const s = useStyles();
+  return (
+    <div className={s.layout}>
+      <Sidebar />
+      <main className={s.main}>
+        <Routes>
+          <Route path="/" element={<GeneralSettings />} />
+          <Route path="/theme" element={<ThemeView />} />
+          <Route path="/engines" element={<EnginesView />} />
+          <Route path="/passwords" element={<PasswordsView />} />
+          <Route path="/privacy" element={<PrivacyView />} />
+          <Route path="/shortcuts" element={<ShortcutsView />} />
+          <Route path="/about" element={<AboutView />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </main>
+    </div>
+  );
+}
+
+export default function SettingsView() {
+  return (
+    <BrowserRouter>
+      <SettingsLayout />
+    </BrowserRouter>
   );
 }

@@ -8,7 +8,6 @@ import {
   Actions,
   Card,
   Code,
-  Crumb,
   Empty,
   FormGrid,
   Grow,
@@ -209,7 +208,6 @@ export default function PasswordsView() {
   return (
     <PageRoot>
       <Wrap>
-        <Crumb label="密码库" />
         <PageHead title="密码库" hint="本地加密，主密码不上传，忘了就真的打不开">
           {mode === 'list' ? (
             <>
