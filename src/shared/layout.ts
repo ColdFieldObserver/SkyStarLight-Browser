@@ -7,9 +7,10 @@ import type { TabLayout } from './types';
 export const SIDEBAR_MIN = 150;
 export const SIDEBAR_MAX = 320;
 export const SIDEBAR_DEFAULT = 216;
+export const DEFAULT_TAB_LAYOUT: TabLayout = 'horizontal';
 
 export function normalizeTabLayout(value: unknown): TabLayout {
-  return value === 'vertical' ? 'vertical' : 'horizontal';
+  return value === 'vertical' ? 'vertical' : DEFAULT_TAB_LAYOUT;
 }
 
 export function normalizeSidebarWidth(value: unknown): number {

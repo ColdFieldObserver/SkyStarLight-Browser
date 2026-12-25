@@ -20,6 +20,7 @@ import {
   normalizeAppearanceMode,
 } from '@shared/appearance';
 import {
+  DEFAULT_TAB_LAYOUT,
   SIDEBAR_DEFAULT,
   SIDEBAR_MAX,
   SIDEBAR_MIN,
@@ -257,7 +258,7 @@ export default function ThemeView() {
   const accentSeq = useRef(0);
 
   // 标签栏布局存在 settings（不属于主题文件），通过 settings/set 即时驱动外壳
-  const [tabLayout, setTabLayout] = useState<TabLayout>('horizontal');
+  const [tabLayout, setTabLayout] = useState<TabLayout>(DEFAULT_TAB_LAYOUT);
   const [sidebarWidth, setSidebarWidth] = useState(SIDEBAR_DEFAULT);
   const layoutTimer = useRef<number | null>(null);
   const pendingLayout = useRef<Partial<Settings>>({});
@@ -376,11 +377,26 @@ export default function ThemeView() {
   const reset = async () => {
     if (busy) return;
     setBusy(true);
+    // 取消可能还在防抖中的宽度写入，避免恢复默认后被旧值覆盖
+    if (layoutTimer.current !== null) {
+      window.clearTimeout(layoutTimer.current);
+      layoutTimer.current = null;
+    }
+    pendingLayout.current = {};
     try {
-      const next = await apiPost<Theme>('theme/reset', {});
+      // 恢复默认同时复位主题（深浅模式 + 强调色）与标签栏布局（横向 + 默认宽度）
+      const [next] = await Promise.all([
+        apiPost<Theme>('theme/reset', {}),
+        apiPost<Settings>('settings/set', {
+          tabLayout: DEFAULT_TAB_LAYOUT,
+          sidebarWidth: SIDEBAR_DEFAULT,
+        }),
+      ]);
       accentSeq.current++;
       setMode(normalizeAppearanceMode(next?.appearance?.mode));
       setHexDraft(normalizeAccent(next?.appearance?.accent).toUpperCase());
+      setTabLayout(DEFAULT_TAB_LAYOUT);
+      setSidebarWidth(SIDEBAR_DEFAULT);
       say('已恢复默认');
     } catch {
       say('恢复失败，请再试一次');
@@ -547,11 +563,11 @@ export default function ThemeView() {
                     纵向标签栏占用的左侧宽度，范围 {SIDEBAR_MIN}–{SIDEBAR_MAX}px
                   </Meta>
                 </Grow>
+                {/* 不传 step：Fluent 对带 step 的滑块会在轨道上叠重复渐变刻度（像梳齿/滚动条），去掉后是干净实线 */}
                 <Slider
                   className={s.widthSlider}
                   min={SIDEBAR_MIN}
                   max={SIDEBAR_MAX}
-                  step={2}
                   value={sidebarWidth}
                   aria-label="侧栏宽度"
                   onChange={(_e, d) => changeSidebarWidth(d.value)}

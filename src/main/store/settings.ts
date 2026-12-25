@@ -3,7 +3,12 @@ import path from 'node:path';
 import { app } from 'electron';
 import type { Settings, Theme, ThemePatch } from '@shared/types';
 import { DEFAULT_ACCENT, normalizeAccent } from '@shared/appearance';
-import { SIDEBAR_DEFAULT, normalizeSidebarWidth, normalizeTabLayout } from '@shared/layout';
+import {
+  DEFAULT_TAB_LAYOUT,
+  SIDEBAR_DEFAULT,
+  normalizeSidebarWidth,
+  normalizeTabLayout,
+} from '@shared/layout';
 
 // ==== 默认设置 ====
 
@@ -15,7 +20,7 @@ const DEFAULTS: Settings = {
   enableExtensions: true,
   sleepTabs: true,
   sleepMinutes: 5,
-  tabLayout: 'horizontal',
+  tabLayout: DEFAULT_TAB_LAYOUT,
   sidebarWidth: SIDEBAR_DEFAULT,
   window: { width: 1280, height: 820, x: null, y: null, maximized: false },
 };

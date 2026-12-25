@@ -78,7 +78,7 @@ assets/ build/       品牌图与打包图标
 
 ## 主题与协议
 
-- 主题只保存 `appearance.mode`（`system` / `light` / `dark`）、`appearance.accent`（强调色，默认 `#0f6cbd`）与 `search`（默认引擎、引擎模板表）。用户改动写到 `userData/theme.json`，恢复默认即删除该覆盖文件。
+- 主题只保存 `appearance.mode`（`system` / `light` / `dark`）、`appearance.accent`（强调色，默认 `#0f6cbd`）与 `search`（默认引擎、引擎模板表）。用户改动写到 `userData/theme.json`，恢复默认即删除该覆盖文件，并把标签栏布局一并恢复为横向 + 默认侧栏宽度 216px。
 - 主进程把深浅模式写入 `nativeTheme.themeSource`，并在主题变化后广播 `page:theme`；渲染层 `AppThemeProvider` 按解析结果选择 `webLightTheme` / `webDarkTheme`；设置强调色时由单个色值生成 16 阶 Fluent 品牌色阶并重建主题，中性色与状态色保持不变。
 - 标签栏布局（`tabLayout`: `horizontal` / `vertical`，`sidebarWidth`: 150–320，默认 216）保存在设置里；纵向模式下左侧全高侧栏承载标签，内容视图与链接地址气泡自动避开侧栏宽度。
 - 内部页地址：`skystar://newtab/`、`skystar://settings/`、`skystar://history/` 等；设置页各分区走 `skystar://settings/[page]`（如 `skystar://settings/theme`），由左侧侧边栏与前端 Router 在同页切换；外壳、面板、书签弹窗与链接气泡分别是 `skystar://app/shell/index.html`、`skystar://app/panel/index.html`、`skystar://bookmark/`、`skystar://app/status/index.html`。
