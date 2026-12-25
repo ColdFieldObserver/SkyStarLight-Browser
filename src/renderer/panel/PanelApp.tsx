@@ -1,8 +1,15 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { AppThemeProvider } from '@/theme';
 import { UiIcon } from '@/icons/UiIcon';
-import type { PanelPayload, Theme } from '@shared/types';
+import type { PanelPayload } from '@shared/types';
 
 // ==== 自绘菜单面板：与 main/panel.ts 的 ROW_H=30 / SEP_H=11 / PAD_V=12 / PAD=8 对齐 ====
 
@@ -152,9 +159,7 @@ function PanelInner({ payload }: { payload: PanelPayload }) {
     return () => cancelAnimationFrame(raf);
   }, [payload]);
 
-  useEffect(() => {
-    setActive(-1);
-  }, [payload]);
+  // active 初值由每次打开新建的 PanelInner 保证为 -1，不在被动 effect 里二次置位触发多画一帧
 
   useEffect(() => {
     const move = (dir: number) => {
@@ -239,22 +244,37 @@ function PanelInner({ payload }: { payload: PanelPayload }) {
   );
 }
 
-export default function PanelApp() {
-  const [payload, setPayload] = useState<PanelPayload | null>(null);
-  const [theme, setTheme] = useState<Theme | null>(null);
+// ==== 模块级面板快照：模块求值（早于 React 首次挂载）就订阅 IPC，避免首帧漏收 panel:items ====
+let currentPayload: PanelPayload | null = null;
+const payloadSubs = new Set<() => void>();
 
-  useEffect(() => {
-    window.skystarPanel?.onItems((next) => {
-      setPayload(next);
-      // 主进程随菜单一起把主题带过来，同步画好，避免先闪一帧旧配色
-      if (next && next.theme) setTheme(next.theme);
-    });
-  }, []);
+window.skystarPanel?.onItems((next) => {
+  currentPayload = next;
+  for (const fn of payloadSubs) fn();
+});
+window.skystarPanel?.onClear(() => {
+  currentPayload = null;
+  for (const fn of payloadSubs) fn();
+});
+
+function subscribePayload(fn: () => void): () => void {
+  payloadSubs.add(fn);
+  return () => {
+    payloadSubs.delete(fn);
+  };
+}
+
+function getPayloadSnapshot(): PanelPayload | null {
+  return currentPayload;
+}
+
+export default function PanelApp() {
+  const payload = useSyncExternalStore(subscribePayload, getPayloadSnapshot);
 
   if (!payload) return null;
   return (
-    <AppThemeProvider theme={theme} transparent>
-      <PanelInner payload={payload} />
+    <AppThemeProvider theme={payload.theme || null} transparent>
+      <PanelInner key={payload.seq} payload={payload} />
     </AppThemeProvider>
   );
 }

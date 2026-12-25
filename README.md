@@ -66,7 +66,7 @@ src/
     components/      Page.tsx：内部页共用骨架与列表行
     dialog.tsx       基于 Fluent Dialog 的 alert / confirm / prompt
     theme/           AppThemeProvider 与深浅模式解析
-    icons/           Iconify 本地 Fluent 子集注册与 UiIcon
+    icons/           UiIcon：直接同步渲染本地 Fluent 子集 SVG
     styles/          global.css：仅全局重置与标题栏拖拽区
     api.ts format.ts 内部页请求与展示格式化工具
 theme/theme.json     默认主题（深浅模式偏好 + 搜索引擎表）
@@ -79,7 +79,7 @@ assets/ build/       品牌图与打包图标
 - 主题只保存两项：`appearance.mode`（`system` / `light` / `dark`）与 `search`（默认引擎、引擎模板表）。用户改动写到 `userData/theme.json`，恢复默认即删除该覆盖文件。
 - 主进程把深浅模式写入 `nativeTheme.themeSource`，并在主题变化后广播 `page:theme`；渲染层 `AppThemeProvider` 按解析结果切换 Fluent UI 的 `webLightTheme` / `webDarkTheme`。
 - 内部页地址：`skystar://newtab/`、`skystar://settings/`、`skystar://theme/` 等；外壳、面板与书签弹窗分别是 `skystar://app/shell/index.html`、`skystar://app/panel/index.html`、`skystar://bookmark/`。
-- 图标：`@iconify/react` + 本地 `@iconify-json/fluent` 子集（`fluent:*` 命名），离线可用，不访问 Iconify 在线 API。
+- 图标：本地 `@iconify-json/fluent` 子集（`UiIcon` 直接同步渲染 SVG，命名形如 `fluent:arrow-left-20-regular`），离线可用，不依赖 Iconify 运行时与在线 API，避免首帧空占位再补图标的闪动。
 
 ## 协作
 

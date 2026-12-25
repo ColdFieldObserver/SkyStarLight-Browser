@@ -5,7 +5,7 @@ import { getTheme } from './store/settings';
 import type { MenuItem, PanelPayload } from '@shared/types';
 
 // 自绘菜单面板：不用系统原生菜单，全部走这个透明小窗
-// 尺寸常量与 PanelApp.vue 的 .panel / .mrow / .msep 保持一致：
+// 尺寸常量与 PanelApp.tsx 的 card / item / sep 保持一致：
 // 行高 30px，分隔线 1px + 上下各 5px 外边距 = 11px，面板上下 padding 6px、边框 1px
 const ROW_H = 30;
 const SEP_H = 11;
@@ -69,10 +69,17 @@ export function isOpen(): boolean {
 }
 
 export function closePanel(): void {
+  // 作废还在等待渲染回调的打开请求，防止关闭后异步回调又把窗口 show 出来
+  openSeq += 1;
+  settlePending(null);
   handlers = null;
   items = null;
-  // 窗口留着不销毁，下次弹出来就没有创建+首屏渲染的延迟
-  if (panel && !panel.isDestroyed() && panel.isVisible()) panel.hide();
+  if (panel && !panel.isDestroyed()) {
+    // 窗口留着不销毁，下次弹出来就没有创建+首屏渲染的延迟
+    if (panel.isVisible()) panel.hide();
+    // 同步卸载渲染层里的旧卡片：否则复用窗口下次 show 会先贴出上一次菜单的纹理
+    panel.webContents.send('panel:clear');
+  }
 }
 
 function clampToWorkArea(
@@ -128,6 +135,8 @@ function ensurePanel(win: BrowserWindow | null): Promise<BrowserWindow> {
       nodeIntegration: false,
       sandbox: true,
       spellcheck: false,
+      // 隐藏状态下也要及时处理 panel:clear 清空旧卡片，不能被后台节流拖住
+      backgroundThrottling: false,
     },
   });
 
@@ -160,8 +169,7 @@ export function openMenu(opts: OpenMenuOptions): Promise<BrowserWindow | null> |
   const winW = width + PAD * 2;
   const originX = (opts.x || 0) - PAD;
   const originY = (opts.y || 0) - PAD;
-  // 估算高度只用于先摆个大概位置，真正显示前会按实测高度重新夹一次
-  const at = clampToWorkArea(originX, originY, winW, height + PAD * 2, win);
+  // 估算高度只用于兜底，真正显示前会按实测高度一次性定位与定尺寸
 
   items = list;
   handlers = opts.handlers || [];
@@ -178,10 +186,9 @@ export function openMenu(opts: OpenMenuOptions): Promise<BrowserWindow | null> |
         /* 忽略 */
       }
     }
-    p.setBounds({ x: at.x, y: at.y, width: winW, height: height + PAD * 2 });
     const theme = getTheme();
     const payload: PanelPayload = { items: list, width, theme, seq: mySeq };
-    const wasVisible = p.isVisible();
+    // 隐藏期间不提前 setBounds：等实测高度出来后一次性摆到最终位置尺寸再 show，避免两次缩放
     p.webContents.send('panel:items', payload);
     const measured = await waitRendered(mySeq);
     if (mySeq !== openSeq || p.isDestroyed()) return null;
@@ -189,10 +196,11 @@ export function openMenu(opts: OpenMenuOptions): Promise<BrowserWindow | null> |
     const winH = cardH + PAD * 2;
     const pos = clampToWorkArea(originX, originY, winW, winH, win);
     p.setBounds({ x: pos.x, y: pos.y, width: winW, height: winH });
-    // 隐藏状态下内容、主题和尺寸都已经就位，show 出来就是最终样子，不会再跳
-    if (!wasVisible && !p.isVisible()) p.show();
-    p.focus();
-    p.webContents.focus();
+    if (!p.isVisible()) p.show();
+    if (!p.isFocused()) {
+      p.focus();
+      p.webContents.focus();
+    }
     if (debug.enabled)
       console.log(
         '[panel] open',

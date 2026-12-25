@@ -14,7 +14,8 @@ declare global {
       platform: string;
     };
     skystarPanel?: {
-      onItems: (fn: (payload: PanelPayload) => void) => void;
+      onItems: (fn: (payload: PanelPayload) => void) => () => void;
+      onClear: (fn: () => void) => () => void;
       pick: (index: number) => void;
       close: () => void;
       rendered: (height: number, seq?: number) => void;

@@ -1,7 +1,6 @@
 import { useEffect, useState, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../styles/global.css';
-import '@/icons';
 import { AppThemeProvider } from '@/theme';
 import { DialogHost } from '@/dialog';
 import { apiGet } from '@/api';

@@ -172,9 +172,6 @@ importers:
       '@griffel/react':
         specifier: 1.7.8
         version: 1.7.8(react@19.2.9)
-      '@iconify/react':
-        specifier: 6.0.5
-        version: 6.0.5(react@19.2.9)
       react:
         specifier: 19.2.9
         version: 19.2.9
@@ -975,11 +972,6 @@ packages:
 
   '@iconify-json/fluent@1.2.63':
     resolution: {integrity: sha512-AsuOrEiEuafjzjPrTM2Etv7NpZR+U4Ae3W6Fcp24sFHTGJC2+XbbIDDZmDbmYihmq/5OCED9bSJS29b/wgvxRw==}
-
-  '@iconify/react@6.0.5':
-    resolution: {integrity: sha512-0NVoAnrV5d+yx0uDZysI7cJp8/7WItJOz0TUZknKosgNNVsGF+WLChhWrosxyCKWa8LfWrq7eXJZSUT95LKKMA==}
-    peerDependencies:
-      react: '>=18.0.0'
 
   '@iconify/types@2.0.0':
     resolution: {integrity: sha512-+wluvCrRhXrhyOmRDJ3q8mux9JkKy5SJ/v8ol2tu4FVjyYvtEzkc/3pK15ET6RKg4b4w4BmTk1+gsCUhf21Ykg==}
@@ -4108,11 +4100,6 @@ snapshots:
   '@iconify-json/fluent@1.2.63':
     dependencies:
       '@iconify/types': 2.0.0
-
-  '@iconify/react@6.0.5(react@19.2.9)':
-    dependencies:
-      '@iconify/types': 2.0.0
-      react: 19.2.9
 
   '@iconify/types@2.0.0': {}
 

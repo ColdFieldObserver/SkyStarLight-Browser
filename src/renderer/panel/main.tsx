@@ -1,6 +1,5 @@
 import { createRoot } from 'react-dom/client';
 import '../styles/global.css';
-import '@/icons';
 import PanelApp from './PanelApp';
 
 // 面板窗口是透明的，卡片外围的 8px 留边必须透出桌面，不能被首帧底色盖住
