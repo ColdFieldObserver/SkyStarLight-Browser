@@ -47,7 +47,7 @@ function loadTheme(): Theme {
   );
   const user = readJson<ThemePatch | null>(path.join(app.getPath('userData'), 'theme.json'), null);
   const merged = Object.assign({}, base, user) as Theme;
-  merged.name = base?.name || 'SkyStarLight Fluent';
+  merged.name = base?.name || 'StarField Fluent';
   merged.appearance = Object.assign(
     { mode: 'system', accent: DEFAULT_ACCENT },
     base?.appearance,

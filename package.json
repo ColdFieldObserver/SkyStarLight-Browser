@@ -1,8 +1,8 @@
 {
-  "name": "skystarlight-browser",
-  "productName": "SkyStarLight Browser",
+  "name": "starfield-browser",
+  "productName": "StarField Browser",
   "version": "0.1.0",
-  "description": "SkyStarLight Browser - 基于 Electron + Vite + React + TypeScript + Fluent UI 的定制浏览器外壳",
+  "description": "StarField Browser - 基于 Electron + Vite + React + TypeScript + Fluent UI 的定制浏览器外壳",
   "main": "out/main/index.js",
   "author": "ColdFieldObserver",
   "license": "MIT",

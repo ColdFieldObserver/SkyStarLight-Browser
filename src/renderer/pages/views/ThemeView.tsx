@@ -591,7 +591,7 @@ export default function ThemeView() {
               </Grow>
               <div className={s.previewTags}>
                 <Tag tone="brand">Fluent UI</Tag>
-                <Tag>SkyStarLight Fluent</Tag>
+                <Tag>StarField Fluent</Tag>
               </div>
             </div>
           </Card>

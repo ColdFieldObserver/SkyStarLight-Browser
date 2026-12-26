@@ -91,7 +91,7 @@ export async function check(): Promise<UpdateCheckResult> {
   const j = res.data;
   const latest = String(j.tag_name || '').replace(/^v/, '');
   const assets = Array.isArray(j.assets) ? j.assets : [];
-  // 找 Windows 安装包（SkyStarLight Browser-<ver>-x64.exe）
+  // 找 Windows 安装包（StarField Browser-<ver>-x64.exe）
   const setup =
     assets.find((a) => /\.exe$/i.test(a.name) && /x64/i.test(a.name)) ||
     assets.find((a) => /\.exe$/i.test(a.name)) ||

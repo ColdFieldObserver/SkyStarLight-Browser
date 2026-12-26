@@ -2,14 +2,14 @@
 // electron-builder.yml 的 appId / productName 由打包配置自己读取，修改这里时需同步。
 import pkg from '../../package.json';
 
-export const APP_NAME = 'SkyStarLight Browser';
-export const APP_SHORT_NAME = 'SkyStarLight';
+export const APP_NAME = 'StarField Browser';
+export const APP_SHORT_NAME = 'StarField';
 // 安装包文件名、GitHub 请求 User-Agent 用的无空格写法
-export const APP_SLUG = 'SkyStarLight-Browser';
-export const APP_ID = 'com.skystarlight.browser';
+export const APP_SLUG = 'StarField-Browser';
+export const APP_ID = 'com.starfield.browser';
 // 版本号唯一真值在 package.json，升版只改 package.json
 export const APP_VERSION = String(pkg.version);
-export const APP_REPO = 'ColdFieldObserver/SkyStarLight-Browser';
+export const APP_REPO = 'ColdFieldObserver/StarField-Browser';
 export const APP_REPO_URL = `https://github.com/${APP_REPO}`;
 
 // 设置页子路由：所有设置项都在 skystar://settings/ 下由前端 Router 切换，不再各占一个内部页 host
