@@ -54,7 +54,7 @@ export default function BookmarksView() {
     <PageRoot>
       <Wrap>
         <PageHead title="书签" hint={'共 ' + items.length + ' 个'}>
-          <Button appearance="primary" onClick={() => (location.href = 'skystar://newtab/')}>
+          <Button appearance="primary" onClick={() => (location.href = 'starfield://newtab/')}>
             打开新标签页
           </Button>
         </PageHead>

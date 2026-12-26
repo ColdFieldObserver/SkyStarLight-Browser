@@ -23,7 +23,7 @@ export function load(): HistoryItem[] {
 
 function isRecordable(url: string): boolean {
   if (!url) return false;
-  if (url.startsWith('skystar://')) return false;
+  if (url.startsWith('starfield://')) return false;
   if (url.startsWith('devtools://')) return false;
   if (url.startsWith('about:')) return false;
   return /^https?:/i.test(url);

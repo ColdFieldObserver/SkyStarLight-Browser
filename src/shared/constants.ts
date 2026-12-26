@@ -12,8 +12,8 @@ export const APP_VERSION = String(pkg.version);
 export const APP_REPO = 'ColdFieldObserver/StarField-Browser';
 export const APP_REPO_URL = `https://github.com/${APP_REPO}`;
 
-// 设置页子路由：所有设置项都在 skystar://settings/ 下由前端 Router 切换，不再各占一个内部页 host
-export const SETTINGS_URL = 'skystar://settings/';
+// 设置页子路由：所有设置项都在 starfield://settings/ 下由前端 Router 切换，不再各占一个内部页 host
+export const SETTINGS_URL = 'starfield://settings/';
 export const SETTINGS_SECTIONS = [
   'theme',
   'engines',

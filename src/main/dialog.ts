@@ -80,7 +80,7 @@ export function openBookmark(win: BrowserWindow | null, info: BookmarkDialogInfo
     // 首帧就带正确深浅主题，避免先按浅色画一帧再切深色造成的闪烁
     '&theme=' +
     encodeURIComponent(JSON.stringify(getTheme()));
-  dlg.loadURL('skystar://bookmark/' + q);
+  dlg.loadURL('starfield://bookmark/' + q);
   dlg.once('ready-to-show', () => {
     if (!dlg || dlg.isDestroyed()) return;
     dlg.show();

@@ -136,7 +136,7 @@ function ensure(win: BrowserWindow): StatusEntry | null {
 
   // 首帧就带正确深浅主题，避免先按浅色画一帧再切深色造成闪烁
   s.loadURL(
-    'skystar://app/status/index.html?theme=' + encodeURIComponent(JSON.stringify(getTheme())),
+    'starfield://app/status/index.html?theme=' + encodeURIComponent(JSON.stringify(getTheme())),
   );
   return entry;
 }

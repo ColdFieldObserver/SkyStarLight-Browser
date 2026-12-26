@@ -1,4 +1,4 @@
-// 渲染层访问内部接口：内部页走 skystar://<page>/api/*，与 preload 无关
+// 渲染层访问内部接口：内部页走 starfield://<page>/api/*，与 preload 无关
 
 export async function apiGet<T = unknown>(path: string): Promise<T> {
   const res = await fetch('/api/' + path);

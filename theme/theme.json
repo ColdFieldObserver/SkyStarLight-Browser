@@ -12,6 +12,6 @@
       "google": "https://www.google.com/search?q=%s",
       "sogou": "https://www.sogou.com/web?query=%s"
     },
-    "homepage": "skystar://newtab"
+    "homepage": "starfield://newtab"
   }
 }

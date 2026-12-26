@@ -81,8 +81,8 @@ async function boot(): Promise<void> {
   scrollbars.register();
   attachShortcuts();
 
-  // 命令行可以直接带一个网址，也支持 skystar://settings 这种内部页（调试和快捷方式都用得上）
-  const startUrl = (process.argv || []).find((a) => /^(https?|skystar):\/\//i.test(a));
+  // 命令行可以直接带一个网址，也支持 starfield://settings 这种内部页（调试和快捷方式都用得上）
+  const startUrl = (process.argv || []).find((a) => /^(https?|starfield):\/\//i.test(a));
   win.createMainWindow(startUrl);
 
   if (settings.getSetting('enableExtensions')) {
@@ -91,53 +91,54 @@ async function boot(): Promise<void> {
       .catch((e: Error) => console.warn('[ext]', e.message));
   }
 
-  if (process.env.SKYSTAR_SHOT || process.env.SKYSTAR_SHOT_PAGE) {
+  if (process.env.STARFIELD_SHOT || process.env.STARFIELD_SHOT_PAGE) {
     setTimeout(async () => {
       const w = win.getMainWindow();
       const tabs = win.getTabs();
       try {
-        if (w && process.env.SKYSTAR_MAX) {
+        if (w && process.env.STARFIELD_MAX) {
           w.maximize();
           await new Promise((r) => setTimeout(r, 700));
         }
-        if (w) await debug.capture(w.webContents, process.env.SKYSTAR_SHOT);
+        if (w) await debug.capture(w.webContents, process.env.STARFIELD_SHOT);
 
-        // 在外壳里跑 JS（调试按钮点击用：SKYSTAR_EXEC_SHELL）
-        if (w && process.env.SKYSTAR_EXEC_SHELL) {
+        // 在外壳里跑 JS（调试按钮点击用：STARFIELD_EXEC_SHELL）
+        if (w && process.env.STARFIELD_EXEC_SHELL) {
           try {
             const r: unknown = await w.webContents.executeJavaScript(
-              process.env.SKYSTAR_EXEC_SHELL,
+              process.env.STARFIELD_EXEC_SHELL,
             );
-            await new Promise((res) => setTimeout(res, Number(process.env.SKYSTAR_WAIT || 600)));
+            await new Promise((res) => setTimeout(res, Number(process.env.STARFIELD_WAIT || 600)));
             const extra = BrowserWindow.getAllWindows().filter(
               (x) => x !== w && x.isVisible(),
             ).length;
             console.log('[shell-exec]', JSON.stringify(r), 'visiblePanels=' + extra);
-            if (process.env.SKYSTAR_SHOT_EXTRA && extra) {
+            if (process.env.STARFIELD_SHOT_EXTRA && extra) {
               const t = BrowserWindow.getAllWindows().filter((x) => x !== w && x.isVisible())[0];
-              if (process.env.SKYSTAR_EXEC_EXTRA) {
+              if (process.env.STARFIELD_EXEC_EXTRA) {
                 try {
-                  await t.webContents.executeJavaScript(process.env.SKYSTAR_EXEC_EXTRA);
+                  await t.webContents.executeJavaScript(process.env.STARFIELD_EXEC_EXTRA);
                   await new Promise((res) => setTimeout(res, 400));
                 } catch (e) {
                   console.log('[extra-exec]', (e as Error).message);
                 }
               }
-              await debug.capture(t.webContents, process.env.SKYSTAR_SHOT_EXTRA);
+              await debug.capture(t.webContents, process.env.STARFIELD_SHOT_EXTRA);
             }
           } catch (e) {
             console.log('[shell-exec]', (e as Error).message);
           }
         }
 
-        // 自绘菜单截图（调试用：SKYSTAR_SHOT_MENU=路径）
-        if (process.env.SKYSTAR_SHOT_MENU && w) {
+        // 自绘菜单截图（调试用：STARFIELD_SHOT_MENU=路径）
+        if (process.env.STARFIELD_SHOT_MENU && w) {
           try {
             showAppMenu(w, 40, 48);
             await new Promise((r) => setTimeout(r, 800));
             await new Promise((r) => setTimeout(r, 800));
             const panelWin = BrowserWindow.getAllWindows().find((x) => x !== w && x.isVisible());
-            if (panelWin) await debug.capture(panelWin.webContents, process.env.SKYSTAR_SHOT_MENU);
+            if (panelWin)
+              await debug.capture(panelWin.webContents, process.env.STARFIELD_SHOT_MENU);
             else console.log('[menu-shot] panel not found');
           } catch (e) {
             console.log('[menu-shot]', (e as Error).message);
@@ -146,8 +147,8 @@ async function boot(): Promise<void> {
 
         if (tabs && tabs.active && tabs.active.view) {
           const wc = tabs.active.view.webContents;
-          // 滚动条拖动自测（SKYSTAR_DRAG=1）：在滚动条上按一下拖一段，看 scrollY 有没有变
-          if (process.env.SKYSTAR_DRAG) {
+          // 滚动条拖动自测（STARFIELD_DRAG=1）：在滚动条上按一下拖一段，看 scrollY 有没有变
+          if (process.env.STARFIELD_DRAG) {
             try {
               const b = tabs.active.view.getBounds();
               const sx = b.width - 11;
@@ -175,17 +176,17 @@ async function boot(): Promise<void> {
               console.log('[drag]', (e as Error).message);
             }
           }
-          // 截图前可以在页面里跑一段 JS（调试用：SKYSTAR_EXEC="window.scrollTo(0,9999)"）
-          if (process.env.SKYSTAR_EXEC) {
+          // 截图前可以在页面里跑一段 JS（调试用：STARFIELD_EXEC="window.scrollTo(0,9999)"）
+          if (process.env.STARFIELD_EXEC) {
             try {
-              await wc.executeJavaScript(process.env.SKYSTAR_EXEC);
-              await new Promise((r) => setTimeout(r, Number(process.env.SKYSTAR_WAIT || 350)));
+              await wc.executeJavaScript(process.env.STARFIELD_EXEC);
+              await new Promise((r) => setTimeout(r, Number(process.env.STARFIELD_WAIT || 350)));
             } catch (e) {
               console.log('[exec]', (e as Error).message);
             }
           }
-          if (process.env.SKYSTAR_SHOT_PAGE) {
-            await debug.capture(wc, process.env.SKYSTAR_SHOT_PAGE);
+          if (process.env.STARFIELD_SHOT_PAGE) {
+            await debug.capture(wc, process.env.STARFIELD_SHOT_PAGE);
           }
           console.log(
             '[probe]',
@@ -202,7 +203,7 @@ async function boot(): Promise<void> {
               bounds: tabs.active.view.getBounds(),
             }),
           );
-          if (process.env.SKYSTAR_DEBUG && process.env.ELECTRON_RENDERER_URL) {
+          if (process.env.STARFIELD_DEBUG && process.env.ELECTRON_RENDERER_URL) {
             const diag = await Promise.race([
               wc.executeJavaScript(
                 'fetch("./main.tsx", { cache: "no-store" }).then(async (r) => r.status + " " + (r.headers.get("content-type") || "") + " " + (await r.text()).slice(0, 120))',

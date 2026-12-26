@@ -54,7 +54,7 @@ ipcRenderer.on('dialog:shown', () => {
   }
 });
 
-contextBridge.exposeInMainWorld('skystar', {
+contextBridge.exposeInMainWorld('starfield', {
   action: (name: string, payload?: Record<string, unknown>) =>
     ipcRenderer.invoke('ui:action', name, payload || {}),
   chromeHeight: (h: number, side?: number) => ipcRenderer.send('ui:chrome-height', h, side),

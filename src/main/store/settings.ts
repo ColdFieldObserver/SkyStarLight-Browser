@@ -14,7 +14,7 @@ import {
 
 const DEFAULTS: Settings = {
   searchEngine: 'baidu',
-  homepage: 'skystar://newtab',
+  homepage: 'starfield://newtab',
   showBookmarksBar: true,
   restoreTabs: true,
   enableExtensions: true,

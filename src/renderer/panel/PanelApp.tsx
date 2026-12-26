@@ -142,7 +142,7 @@ function PanelInner({ payload }: { payload: PanelPayload }) {
   const pick = useCallback(
     (index: number) => {
       if (!enabledAt(index)) return;
-      window.skystarPanel?.pick(index);
+      window.starfieldPanel?.pick(index);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [items],
@@ -152,7 +152,7 @@ function PanelInner({ payload }: { payload: PanelPayload }) {
   useLayoutEffect(() => {
     const report = () => {
       const h = Math.ceil(cardRef.current?.offsetHeight || 0);
-      if (h > 0) window.skystarPanel?.rendered(h, payload.seq);
+      if (h > 0) window.starfieldPanel?.rendered(h, payload.seq);
     };
     report();
     const raf = requestAnimationFrame(report);
@@ -185,7 +185,7 @@ function PanelInner({ payload }: { payload: PanelPayload }) {
         if (active >= 0) pick(active);
       } else if (e.key === 'Escape') {
         e.preventDefault();
-        window.skystarPanel?.close();
+        window.starfieldPanel?.close();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -194,7 +194,7 @@ function PanelInner({ payload }: { payload: PanelPayload }) {
   }, [items, active, pick]);
 
   useEffect(() => {
-    const onBlur = () => window.skystarPanel?.close();
+    const onBlur = () => window.starfieldPanel?.close();
     window.addEventListener('blur', onBlur);
     return () => window.removeEventListener('blur', onBlur);
   }, []);
@@ -248,11 +248,11 @@ function PanelInner({ payload }: { payload: PanelPayload }) {
 let currentPayload: PanelPayload | null = null;
 const payloadSubs = new Set<() => void>();
 
-window.skystarPanel?.onItems((next) => {
+window.starfieldPanel?.onItems((next) => {
   currentPayload = next;
   for (const fn of payloadSubs) fn();
 });
-window.skystarPanel?.onClear(() => {
+window.starfieldPanel?.onClear(() => {
   currentPayload = null;
   for (const fn of payloadSubs) fn();
 });

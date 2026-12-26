@@ -63,8 +63,8 @@ export default function StatusApp() {
   const [shown, setShown] = useState(false);
 
   useEffect(() => {
-    const offTheme = window.skystarPage?.onTheme(setTheme);
-    const offUrl = window.skystarPage?.onLinkUrl((url) => {
+    const offTheme = window.starfieldPage?.onTheme(setTheme);
+    const offUrl = window.starfieldPage?.onLinkUrl((url) => {
       if (url) setText(url);
       setShown(!!url);
     });

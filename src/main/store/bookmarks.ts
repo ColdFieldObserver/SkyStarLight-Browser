@@ -41,7 +41,7 @@ export function add(input: {
   folder?: string;
 }): Bookmark | null {
   const { url, title, favicon, folder } = input;
-  if (!url || url.startsWith('skystar://')) return null;
+  if (!url || url.startsWith('starfield://')) return null;
   const exist = items.find((b) => b.url === url);
   if (exist) {
     if (folder && exist.folder !== folder) {

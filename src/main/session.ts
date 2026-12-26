@@ -4,8 +4,8 @@ import * as downloads from './store/downloads';
 import * as settings from './store/settings';
 import type { PermissionLogItem } from '@shared/types';
 
-export const PERSIST = 'persist:skystar';
-export const INCOGNITO_PARTITION = 'incognito-skystar';
+export const PERSIST = 'persist:starfield';
+export const INCOGNITO_PARTITION = 'incognito-starfield';
 
 let ses: Session | null = null;
 let incognitoSes: Session | null = null;

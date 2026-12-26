@@ -24,7 +24,7 @@ import type { Bookmark, StateSnapshot, SuggestItem, TabInfo, UiCommand } from '@
 import { isSettingsSection } from '@shared/constants';
 import { normalizeSidebarWidth } from '@shared/layout';
 
-const api = window.skystar!;
+const api = window.starfield!;
 
 // ==== 内部页图标映射（没有 favicon 的页面按路由回退 Fluent 图标） ====
 
@@ -39,9 +39,9 @@ const INTERNAL_TAB_ICONS: Record<string, string> = {
 };
 
 function tabFluentIcon(t: TabInfo): string {
-  if (!t.url.startsWith('skystar://')) return 'fluent:globe-16-regular';
+  if (!t.url.startsWith('starfield://')) return 'fluent:globe-16-regular';
   const host = t.url
-    .slice('skystar://'.length)
+    .slice('starfield://'.length)
     .split(/[/?#]/, 1)[0]
     .toLowerCase()
     .replace(/\.html$/, '');
@@ -50,14 +50,14 @@ function tabFluentIcon(t: TabInfo): string {
 
 function prettyUrl(url: string): string {
   if (!url) return '';
-  if (url.startsWith('skystar://')) {
-    const rest = url.slice('skystar://'.length);
+  if (url.startsWith('starfield://')) {
+    const rest = url.slice('starfield://'.length);
     const host = rest.split('/')[0];
     const section = /^settings\/([a-z0-9_-]+)\/?$/i.exec(rest);
     if (host === 'settings' && section && isSettingsSection(section[1].toLowerCase())) {
-      return 'skystar://settings/' + section[1].toLowerCase();
+      return 'starfield://settings/' + section[1].toLowerCase();
     }
-    return host ? 'skystar://' + host : 'skystar://';
+    return host ? 'starfield://' + host : 'starfield://';
   }
   try {
     const u = new URL(url);
@@ -1138,7 +1138,7 @@ export function ShellApp() {
     });
   };
 
-  const activeInternal = !!activeTab?.url.startsWith('skystar://');
+  const activeInternal = !!activeTab?.url.startsWith('starfield://');
   const secIcon = activeInternal
     ? null
     : activeTab?.url.startsWith('https://')

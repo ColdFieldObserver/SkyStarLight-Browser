@@ -170,14 +170,14 @@ function BookmarkInner({ entered }: { entered: boolean }) {
   const folderText = (newFolderOpen ? newFolder.trim() : '') || folder;
 
   const close = useCallback(() => {
-    void window.skystar?.action('dialog.close');
+    void window.starfield?.action('dialog.close');
   }, []);
 
   const save = useCallback(async () => {
     if (flyingRef.current) return;
     flyingRef.current = true;
     setFlying(true);
-    await window.skystar?.action('bookmark.save', {
+    await window.starfield?.action('bookmark.save', {
       url,
       title: name.trim() || title,
       favicon,
@@ -316,14 +316,14 @@ export default function BookmarkApp() {
         if (alive) setTheme(t);
       })
       .catch(() => undefined);
-    const off = window.skystar?.onTheme((t) => setTheme(t));
+    const off = window.starfield?.onTheme((t) => setTheme(t));
     return () => {
       alive = false;
       off?.();
     };
   }, []);
 
-  useEffect(() => window.skystar?.onDialogShown(() => setEntered(true)), []);
+  useEffect(() => window.starfield?.onDialogShown(() => setEntered(true)), []);
 
   return (
     <AppThemeProvider theme={theme} transparent>

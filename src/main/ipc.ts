@@ -46,7 +46,7 @@ export const ACTIONS: Record<string, ActionFn> = {
     const tabs = windowMod.getTabs();
     if (!tabs) return;
     const tab = tabs.find(p && p.id);
-    if (tab && tab.url && !tab.url.startsWith('skystar://')) {
+    if (tab && tab.url && !tab.url.startsWith('starfield://')) {
       closedStack.push({ url: tab.url, title: tab.title });
       if (closedStack.length > 20) closedStack.shift();
     }
@@ -104,7 +104,7 @@ export const ACTIONS: Record<string, ActionFn> = {
   },
   'nav.home': () => {
     const tabs = windowMod.getTabs();
-    if (tabs) tabs.go(settings.getSetting('homepage') || 'skystar://newtab');
+    if (tabs) tabs.go(settings.getSetting('homepage') || 'starfield://newtab');
   },
   'win.minimize': () => windowMod.minimize(),
   'win.toggleMax': () => windowMod.toggleMaximize(),

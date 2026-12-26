@@ -88,7 +88,7 @@ const png = Buffer.concat([
   chunk('IEND', Buffer.alloc(0)),
 ]);
 
-for (const rel of ['build/icon.png', 'assets/brand/skystar.png']) {
+for (const rel of ['build/icon.png', 'assets/brand/starfield.png']) {
   const file = path.join(root, rel);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, png);

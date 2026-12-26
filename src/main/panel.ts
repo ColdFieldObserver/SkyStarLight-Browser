@@ -141,7 +141,7 @@ function ensurePanel(win: BrowserWindow | null): Promise<BrowserWindow> {
 
   panelReady = new Promise<BrowserWindow>((resolve) => {
     panel?.webContents.once('did-finish-load', () => resolve(panel as BrowserWindow));
-    panel?.loadURL('skystar://app/panel/index.html');
+    panel?.loadURL('starfield://app/panel/index.html');
   });
 
   panel.on('blur', () => {

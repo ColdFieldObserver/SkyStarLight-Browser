@@ -129,7 +129,7 @@ export function scheduleAll(): void {
   for (const r of records.values()) scheduleState(r);
 }
 
-// 主题写入后推给所有 skystar:// 页面（内部页 / 书签弹窗）；外站页面既不接收，预加载也不会向它们暴露桥
+// 主题写入后推给所有 starfield:// 页面（内部页 / 书签弹窗）；外站页面既不接收，预加载也不会向它们暴露桥
 export function broadcastTheme(): void {
   const theme = settings.getTheme();
   for (const wc of webContents.getAllWebContents()) {
@@ -140,7 +140,7 @@ export function broadcastTheme(): void {
     } catch {
       continue;
     }
-    if (!url.startsWith('skystar://')) continue;
+    if (!url.startsWith('starfield://')) continue;
     try {
       wc.send('page:theme', theme);
     } catch {
@@ -225,7 +225,7 @@ export function createWindow(opts: { incognito?: boolean; startUrl?: string } = 
     backgroundColor: appearance.background(),
     show: false,
     hasShadow: true,
-    icon: path.join(app.getAppPath(), 'assets', 'brand', 'skystar.png'),
+    icon: path.join(app.getAppPath(), 'assets', 'brand', 'starfield.png'),
     title: incognito ? `${APP_SHORT_NAME} · 无痕` : APP_NAME,
     webPreferences: {
       preload: path.join(__dirname, '../preload/shell.js'),
@@ -251,7 +251,7 @@ export function createWindow(opts: { incognito?: boolean; startUrl?: string } = 
   records.set(rec.id, rec);
   activeId = rec.id;
 
-  win.loadURL('skystar://app/shell/index.html');
+  win.loadURL('starfield://app/shell/index.html');
 
   rec.tabs = new TabManager(win, {
     partition: incognito ? sessionMod.INCOGNITO_PARTITION : sessionMod.PERSIST,
@@ -266,12 +266,12 @@ export function createWindow(opts: { incognito?: boolean; startUrl?: string } = 
     // 自动化测试（截图/执行 JS）时把窗口挪到屏幕外面、只 showInactive：
     // 不抢焦点也不挡人，但窗口算"可见"，WebContentsView 才能截到图
     const testing =
-      !process.env.SKYSTAR_SHOW &&
+      !process.env.STARFIELD_SHOW &&
       !!(
-        process.env.SKYSTAR_SHOT ||
-        process.env.SKYSTAR_SHOT_PAGE ||
-        process.env.SKYSTAR_SHOT_MENU ||
-        process.env.SKYSTAR_EXEC_SHELL
+        process.env.STARFIELD_SHOT ||
+        process.env.STARFIELD_SHOT_PAGE ||
+        process.env.STARFIELD_SHOT_MENU ||
+        process.env.STARFIELD_EXEC_SHELL
       );
     if (testing) {
       const b = win.getBounds();
@@ -338,7 +338,7 @@ export function createWindow(opts: { incognito?: boolean; startUrl?: string } = 
   });
   debug.logConsole(win.webContents, incognito ? 'shell-incog' : 'shell');
 
-  const home = settings.getSetting('homepage') || 'skystar://newtab';
+  const home = settings.getSetting('homepage') || 'starfield://newtab';
   rec.tabs.create({ url: opts.startUrl || home });
   win.webContents.once('did-finish-load', () => {
     if (incognito) rec.extensions = [];
@@ -359,7 +359,7 @@ export function openInternal(name: string, rec?: WindowRecord | null): void {
   if (!r || !r.tabs) return;
   const tabs = r.tabs;
   const setting = isSettingsSection(name);
-  const url = setting ? settingsSectionUrl(name) : 'skystar://' + name + '/';
+  const url = setting ? settingsSectionUrl(name) : 'starfield://' + name + '/';
   const exist = tabs.tabs.find((t) => t.url === url || t.url === url.slice(0, -1));
   if (exist) {
     tabs.activate(exist.id);
@@ -367,7 +367,7 @@ export function openInternal(name: string, rec?: WindowRecord | null): void {
   }
   if (setting) {
     // 设置页各分区共用同一个标签：已开着设置页时直接改前端路由，不另开标签也不整页重载
-    const settingsTab = tabs.tabs.find((t) => /^skystar:\/\/settings(?:\/|$)/.test(t.url));
+    const settingsTab = tabs.tabs.find((t) => /^starfield:\/\/settings(?:\/|$)/.test(t.url));
     if (settingsTab) {
       tabs.activate(settingsTab.id);
       if (settingsTab.view && !settingsTab.hibernated) {

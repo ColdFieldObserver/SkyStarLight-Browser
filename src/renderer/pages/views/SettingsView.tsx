@@ -33,7 +33,7 @@ import ThemeView from './ThemeView';
 import type { Settings, SyncStatus } from '@shared/types';
 import { APP_NAME } from '@shared/constants';
 
-// ==== 设置体系：左侧侧边栏 + 前端 Router，所有设置项都在 skystar://settings/[page] 下切换 ====
+// ==== 设置体系：左侧侧边栏 + 前端 Router，所有设置项都在 starfield://settings/[page] 下切换 ====
 
 const NAV = [
   {
@@ -306,7 +306,7 @@ function GeneralSettings() {
   const save = async () => {
     if (!settings) return;
     await apiPost('settings/set', {
-      homepage: (settings.homepage || '').trim() || 'skystar://newtab',
+      homepage: (settings.homepage || '').trim() || 'starfield://newtab',
       showBookmarksBar: !!settings.showBookmarksBar,
       enableExtensions: !!settings.enableExtensions,
       restoreTabs: !!settings.restoreTabs,

@@ -230,7 +230,7 @@ export default function AboutView() {
             <PageHead
               title={
                 <span className={s.brandHead}>
-                  <img className={s.brandLogo} src="/asset/brand/skystar.png" alt="" />
+                  <img className={s.brandLogo} src="/asset/brand/starfield.png" alt="" />
                   <span>
                     {APP_NAME}
                     <span

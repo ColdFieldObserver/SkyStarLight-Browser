@@ -1,6 +1,6 @@
 <div align="center">
 
-![StarField Browser](assets/brand/skystar.png)
+![StarField Browser](assets/brand/starfield.png)
 
 # StarField Browser
 
@@ -42,11 +42,11 @@ StarField Browser 是一个 Fluent 风格的 Chromium 内核浏览器外壳，�
 
 ## 外壳窗口与布局
 
-- 主窗口只有一个 `BrowserWindow`，每个标签对应一个 `WebContentsView`；外壳是独立的 `skystar://` 页面，通过 `chromeHeight(h, side)` 上报顶部外壳高度与纵向侧栏宽度，主进程据此摆放内容区。
+- 主窗口只有一个 `BrowserWindow`，每个标签对应一个 `WebContentsView`；外壳是独立的 `starfield://` 页面，通过 `chromeHeight(h, side)` 上报顶部外壳高度与纵向侧栏宽度，主进程据此摆放内容区。
 - 外壳之外有三个独立透明小窗：菜单面板、收藏弹窗与链接地址气泡；面板与弹窗在屏外完成光栅化后再平移到位，避免首帧闪动。
-- 外壳、内部页、面板通过 `skystar://` 协议加载；开发期除 `/api/*`、`/icon/*`、`/asset/*` 外由主进程代理到 Vite（保留 HMR 与 `skystar://` 源），生产期从 `out/renderer` 读取。
+- 外壳、内部页、面板通过 `starfield://` 协议加载；开发期除 `/api/*`、`/icon/*`、`/asset/*` 外由主进程代理到 Vite（保留 HMR 与 `starfield://` 源），生产期从 `out/renderer` 读取。
 - 主题通过 `nativeTheme.themeSource` 与 `page:theme` 广播同步到所有页面；内部页启动时先取主题再渲染，避免首帧深浅色闪烁。
-- 内部页链接使用规范绝对地址 `skystar://<page>/`，设置页分区走 `skystar://settings/<page>` 并由前端 Router 同页切换。
+- 内部页链接使用规范绝对地址 `starfield://<page>/`，设置页分区走 `starfield://settings/<page>` 并由前端 Router 同页切换。
 
 ## 数据文件
 
