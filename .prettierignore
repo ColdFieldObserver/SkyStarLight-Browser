@@ -16,3 +16,6 @@ theme/
 
 # 临时文件
 *.log
+
+# README
+README.md
