@@ -1,8 +1,8 @@
-import { useMemo } from 'react';
+﻿import { useMemo } from 'react';
 import { Button, makeStyles, tokens } from '@fluentui/react-components';
 import { UiIcon } from '@/icons/UiIcon';
 
-// ==== 错误页：Chromium 加载失败时落在 starfield://error/?url=...&code=...&desc=... ====
+// ==== 错误页：Chromium 加载失败时落在 ces://error/?url=...&code=...&desc=... ====
 
 const useStyles = makeStyles({
   root: {
@@ -77,7 +77,7 @@ export default function ErrorView() {
           <Button appearance="primary" onClick={retry}>
             再试一次
           </Button>
-          <Button appearance="secondary" onClick={() => (location.href = 'starfield://newtab/')}>
+          <Button appearance="secondary" onClick={() => (location.href = 'ces://newtab/')}>
             回新标签页
           </Button>
         </div>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, ProgressBar, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { UiIcon } from '@/icons/UiIcon';
@@ -19,7 +19,7 @@ import {
   Wrap,
 } from '@/components/Page';
 import type { AboutInfo, UpdateCheckResult, UpdateProgress } from '@shared/types';
-import { APP_NAME, APP_REPO_URL } from '@shared/constants';
+import { APP_FULL_NAME, APP_NAME, APP_REPO_URL } from '@shared/constants';
 
 // ==== 关于：版本信息、检查更新、下载进度、数据目录 ====
 
@@ -230,13 +230,25 @@ export default function AboutView() {
             <PageHead
               title={
                 <span className={s.brandHead}>
-                  <img className={s.brandLogo} src="/asset/brand/starfield.png" alt="" />
+                  <img className={s.brandLogo} src="/asset/brand/ces.png" alt="" />
                   <span>
                     {APP_NAME}
                     <span
                       style={{
                         display: 'block',
                         marginTop: 4,
+                        fontSize: 13,
+                        lineHeight: '18px',
+                        fontWeight: 400,
+                        color: tokens.colorNeutralForeground3,
+                      }}
+                    >
+                      {APP_FULL_NAME}
+                    </span>
+                    <span
+                      style={{
+                        display: 'block',
+                        marginTop: 2,
                         fontSize: 13,
                         lineHeight: '18px',
                         fontWeight: 400,

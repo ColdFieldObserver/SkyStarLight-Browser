@@ -1,10 +1,10 @@
-<div align="center">
+﻿<div align="center">
 
-![StarField Browser](assets/brand/starfield.png)
+![CES Browser](assets/brand/ces.png)
 
-# StarField Browser
+# CES Browser
 
-![Last Commit](https://img.shields.io/github/last-commit/ColdFieldObserver/StarField-Browser?label=Last%20Commit)
+![Last Commit](https://img.shields.io/github/last-commit/ColdFieldObserver/CES-Browser?label=Last%20Commit)
 ![Electron](https://img.shields.io/badge/Electron-45.8.2-47848F?logo=Electron&logoColor=white)
 ![React](https://img.shields.io/badge/React-19.2.9-61DAFB?logo=React&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-8.4.1-9135FF?logo=Vite&logoColor=white)
@@ -12,7 +12,7 @@
 ![Fluent UI](https://img.shields.io/badge/Fluent%20UI-v9-0F6CBD)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-StarField Browser 是一个 Fluent 风格的 Chromium 内核浏览器外壳，使用 Electron 45.8.2 + Vite 8.4.1 + React 19.2.9 + TypeScript 7.1.2 + Griffel 构建，界面组件与设计令牌来自 Fluent UI v9。不改 Chromium 内核，所有功能都在应用层实现；功能实现以同样基于 Electron 的蛋仔风祖先项目 [Eggy 浏览器](https://github.com/zsxydh/egge-browswer) 为基准——原版界面用原生 JS / HTML / CSS 手写，本版保留 Electron 外壳，在其上引入 electron-vite、Vite、React、TypeScript 与 Fluent UI 等框架化技术栈重新实现，外观改用简化的 Fluent 设计语言，也更易维护。
+CES Browser 是一个 Fluent 风格的 Chromium 内核浏览器外壳，使用 Electron 45.8.2 + Vite 8.4.1 + React 19.2.9 + TypeScript 7.1.2 + Griffel 构建，界面组件与设计令牌来自 Fluent UI v9。不改 Chromium 内核，所有功能都在应用层实现；功能实现以同样基于 Electron 的蛋仔风祖先项目 [Eggy 浏览器](https://github.com/zsxydh/egge-browswer) 为基准——原版界面用原生 JS / HTML / CSS 手写，本版保留 Electron 外壳，在其上引入 electron-vite、Vite、React、TypeScript 与 Fluent UI 等框架化技术栈重新实现，外观改用简化的 Fluent 设计语言，也更易维护。
 
 </div>
 
@@ -42,11 +42,11 @@ StarField Browser 是一个 Fluent 风格的 Chromium 内核浏览器外壳，�
 
 ## 外壳窗口与布局
 
-- 主窗口只有一个 `BrowserWindow`，每个标签对应一个 `WebContentsView`；外壳是独立的 `starfield://` 页面，通过 `chromeHeight(h, side)` 上报顶部外壳高度与纵向侧栏宽度，主进程据此摆放内容区。
+- 主窗口只有一个 `BrowserWindow`，每个标签对应一个 `WebContentsView`；外壳是独立的 `ces://` 页面，通过 `chromeHeight(h, side)` 上报顶部外壳高度与纵向侧栏宽度，主进程据此摆放内容区。
 - 外壳之外有三个独立透明小窗：菜单面板、收藏弹窗与链接地址气泡；面板与弹窗在屏外完成光栅化后再平移到位，避免首帧闪动。
-- 外壳、内部页、面板通过 `starfield://` 协议加载；开发期除 `/api/*`、`/icon/*`、`/asset/*` 外由主进程代理到 Vite（保留 HMR 与 `starfield://` 源），生产期从 `out/renderer` 读取。
+- 外壳、内部页、面板通过 `ces://` 协议加载；开发期除 `/api/*`、`/icon/*`、`/asset/*` 外由主进程代理到 Vite（保留 HMR 与 `ces://` 源），生产期从 `out/renderer` 读取。
 - 主题通过 `nativeTheme.themeSource` 与 `page:theme` 广播同步到所有页面；内部页启动时先取主题再渲染，避免首帧深浅色闪烁。
-- 内部页链接使用规范绝对地址 `starfield://<page>/`，设置页分区走 `starfield://settings/<page>` 并由前端 Router 同页切换。
+- 内部页链接使用规范绝对地址 `ces://<page>/`，设置页分区走 `ces://settings/<page>` 并由前端 Router 同页切换。
 
 ## 数据文件
 
@@ -89,15 +89,15 @@ StarField Browser 是一个 Fluent 风格的 Chromium 内核浏览器外壳，�
 - 菜单面板首次打开完成两帧光栅化后再显示；收藏弹窗与菜单面板每次打开都重建内容，避免残留上一次状态。
 - 外壳与内部页的首帧主题由 URL 参数 / 启动前预取带入，深色模式下不出现白闪。
 
-## 关于 StarField Browser
+## 关于 CES Browser
 
-StarField Browser 是一个面向 Windows 与 Linux 的桌面浏览器外壳项目：在 Electron 提供的窗口与 `WebContentsView` 之上，用 React 与 Fluent UI v9 重写标签栏、工具栏、菜单与全部内部页，复刻 Fluent 设计语言下的浏览器体验。功能范围与交互实现以祖先项目 [egge-browswer](https://github.com/zsxydh/egge-browswer) 为基准，但不沿用其原生 JS / HTML / CSS 实现，而是以 React + TypeScript + Griffel 重新实现；内核仍由 Electron 内置的 Chromium 提供，项目只维护壳层与交互。
+CES Browser 是一个面向 Windows 与 Linux 的桌面浏览器外壳项目：在 Electron 提供的窗口与 `WebContentsView` 之上，用 React 与 Fluent UI v9 重写标签栏、工具栏、菜单与全部内部页，复刻 Fluent 设计语言下的浏览器体验。功能范围与交互实现以祖先项目 [egge-browswer](https://github.com/zsxydh/egge-browswer) 为基准，但不沿用其原生 JS / HTML / CSS 实现，而是以 React + TypeScript + Griffel 重新实现；内核仍由 Electron 内置的 Chromium 提供，项目只维护壳层与交互。
 
-项目的祖先是 [egge-browswer](https://github.com/zsxydh/egge-browswer)（Eggy 浏览器）。两者同为基于 Electron 的桌面浏览器外壳，都不改 Chromium 内核，区别在渲染层与工程化：原版为蛋仔风外观，主进程与界面都用原生 JS / HTML / CSS 手写，没有前端框架与打包构建链，多个静态 HTML 页面共享一份手写样式与脚本，界面状态靠直接操作 DOM 维护。StarField Browser 在其功能与交互的基础上，保留 Electron 底座，引入 electron-vite + Vite + React + TypeScript + Fluent UI + Griffel 重新实现：组件、设计令牌与路由统一管理，类型检查与 lint 覆盖全部代码，外观改为更克制、更简化的 Fluent 设计语言；相比原版分散的页面与命令式 DOM 操作，模块边界更清晰，也更易维护与扩展。
+项目的祖先是 [egge-browswer](https://github.com/zsxydh/egge-browswer)（Eggy 浏览器）。两者同为基于 Electron 的桌面浏览器外壳，都不改 Chromium 内核，区别在渲染层与工程化：原版为蛋仔风外观，主进程与界面都用原生 JS / HTML / CSS 手写，没有前端框架与打包构建链，多个静态 HTML 页面共享一份手写样式与脚本，界面状态靠直接操作 DOM 维护。CES Browser 在其功能与交互的基础上，保留 Electron 底座，引入 electron-vite + Vite + React + TypeScript + Fluent UI + Griffel 重新实现：组件、设计令牌与路由统一管理，类型检查与 lint 覆盖全部代码，外观改为更克制、更简化的 Fluent 设计语言；相比原版分散的页面与命令式 DOM 操作，模块边界更清晰，也更易维护与扩展。
 
 ## 打包与分发
 
-使用 **electron-builder 26** 打包：`electron-builder.yml` 固定应用 ID（`com.starfield.browser`）、产物名 `StarField Browser-<version>-<arch>`、打包内容（`out/`、`assets/`、`theme/`、`package.json`）与 Windows NSIS / Linux AppImage + deb 目标；`pnpm dist` 与 `pnpm dist:linux` 会先执行 `pnpm build`。应用数据保存在 `%APPDATA%\StarField Browser\`。仓库当前没有发布流水线，`.github/workflows/check.yml` 只做 oxlint 与 typecheck，`prettier.yml` 单独做格式校验，两者互不阻塞。
+使用 **electron-builder 26** 打包：`electron-builder.yml` 固定应用 ID（`com.ces.browser`）、产物名 `CES Browser-<version>-<arch>`、打包内容（`out/`、`assets/`、`theme/`、`package.json`）与 Windows NSIS / Linux AppImage + deb 目标；`pnpm dist` 与 `pnpm dist:linux` 会先执行 `pnpm build`。应用数据保存在 `%APPDATA%\CES Browser\`。仓库当前没有发布流水线，`.github/workflows/check.yml` 只做 oxlint 与 typecheck，`prettier.yml` 单独做格式校验，两者互不阻塞。
 
 ## 许可证
 

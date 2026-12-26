@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+﻿import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Input, makeStyles, tokens } from '@fluentui/react-components';
 import { UiIcon } from '@/icons/UiIcon';
 import { apiGet } from '@/api';
@@ -121,7 +121,7 @@ interface ResolveState {
 }
 
 function looksLikeUrl(s: string): boolean {
-  if (/^(starfield|https?):/i.test(s)) return true;
+  if (/^(ces|https?):/i.test(s)) return true;
   if (/\s/.test(s)) return false;
   return (
     /^[\w-]+(\.[\w-]+)+([/?#].*)?$/.test(s) || /^(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(s)
@@ -133,7 +133,7 @@ function resolveUrl(input: string, st: ResolveState): string | null {
   if (!s) return null;
   if (looksLikeUrl(s)) {
     if (/^[a-z]+:\/\//i.test(s)) return s;
-    // starfield:// 已带协议；裸 starfield 不当作网址
+    // ces:// 已带协议；裸 ces 不当作网址
     return 'http://' + s;
   }
   const tpl = st.engines[st.engine] || st.engines.baidu || 'https://www.baidu.com/s?wd=%s';

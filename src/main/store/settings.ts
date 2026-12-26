@@ -1,4 +1,4 @@
-import fs from 'node:fs';
+﻿import fs from 'node:fs';
 import path from 'node:path';
 import { app } from 'electron';
 import type { Settings, Theme, ThemePatch } from '@shared/types';
@@ -14,7 +14,7 @@ import {
 
 const DEFAULTS: Settings = {
   searchEngine: 'baidu',
-  homepage: 'starfield://newtab',
+  homepage: 'ces://newtab',
   showBookmarksBar: true,
   restoreTabs: true,
   enableExtensions: true,
@@ -47,7 +47,7 @@ function loadTheme(): Theme {
   );
   const user = readJson<ThemePatch | null>(path.join(app.getPath('userData'), 'theme.json'), null);
   const merged = Object.assign({}, base, user) as Theme;
-  merged.name = base?.name || 'StarField Fluent';
+  merged.name = base?.name || 'CES Fluent';
   merged.appearance = Object.assign(
     { mode: 'system', accent: DEFAULT_ACCENT },
     base?.appearance,

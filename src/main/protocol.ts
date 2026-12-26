@@ -1,4 +1,4 @@
-import { app, net, protocol, session } from 'electron';
+﻿import { app, net, protocol, session } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import * as icons from './icons';
@@ -8,7 +8,7 @@ import { isSettingsSection } from '@shared/constants';
 
 const RENDERER = path.join(app.getAppPath(), 'out', 'renderer');
 const ASSETS = icons.ASSETS;
-const SCHEME = 'starfield';
+const SCHEME = 'ces';
 
 const PAGES = new Set([
   'newtab',
@@ -108,7 +108,7 @@ function safeJoin(root: string, rel: string): string | null {
   return target;
 }
 
-// 开发期直接把 starfield 请求代理到 Vite dev server，保留 starfield:// 源与 HMR
+// 开发期直接把 ces 请求代理到 Vite dev server，保留 ces:// 源与 HMR
 async function proxyDev(devUrl: string, targetPath: string): Promise<Response> {
   try {
     const res = await net.fetch(devUrl + targetPath, { bypassCustomProtocolHandlers: true });
@@ -184,7 +184,7 @@ function makeHandler(api: ApiHandler) {
           if (appPage && PAGES.has(appPage[1]))
             return proxyDev(devUrl, `/pages/${appPage[1]}.html`);
         }
-        // 书签弹窗是独立 HTML，外层地址是 starfield://bookmark/，
+        // 书签弹窗是独立 HTML，外层地址是 ces://bookmark/，
         // 其相对 ./main.tsx 会解析到 /main.tsx，不能把该 host 的所有请求都返回 HTML。
         if (host === 'bookmark') {
           if (p === '/' || p === '' || p === '/index.html')
@@ -192,12 +192,12 @@ function makeHandler(api: ApiHandler) {
           if (isMainScript(p)) return proxyDev(devUrl, '/bookmark/main.tsx' + url.search);
         }
         if (PAGES.has(host)) {
-          // 内部页 HTML 的 ./main.tsx 是按外层 starfield://<page>/ 解析的，
+          // 内部页 HTML 的 ./main.tsx 是按外层 ces://<page>/ 解析的，
           // 必须映射到 Vite root 下的 /pages/main.tsx，否则 Vite 找不到入口直接 404。
           if (isMainScript(p)) return proxyDev(devUrl, '/pages/main.tsx' + url.search);
           if (p === '/' || p === '' || p === `/${host}.html`)
             return proxyDev(devUrl, `/pages/${host}.html`);
-          // 设置页子路由（starfield://settings/<section>）由前端 Router 接管，仍返回同一个入口 HTML
+          // 设置页子路由（ces://settings/<section>）由前端 Router 接管，仍返回同一个入口 HTML
           const section = /^\/([a-z0-9_-]+)\/?$/i.exec(p);
           if (host === 'settings' && section && isSettingsSection(section[1].toLowerCase()))
             return proxyDev(devUrl, '/pages/settings.html');
@@ -227,19 +227,19 @@ function makeHandler(api: ApiHandler) {
         return fileResponse(path.join(RENDERER, 'bookmark', 'index.html'));
       }
 
-      // starfield://newtab / starfield://settings 之类：内部页面
+      // ces://newtab / ces://settings 之类：内部页面
       const rel = p === '/' || p === '' ? '/' + host + '.html' : p;
 
-      // 页内链接写成 /history.html 时会被解析成 starfield://<当前host>/history.html，
-      // 不去纠正的话地址栏会越叠越长（比如 starfield://settings/history.html）。
-      // 这里统一跳到规范地址 starfield://history/
+      // 页内链接写成 /history.html 时会被解析成 ces://<当前host>/history.html，
+      // 不去纠正的话地址栏会越叠越长（比如 ces://settings/history.html）。
+      // 这里统一跳到规范地址 ces://history/
       const m = /^\/([A-Za-z0-9_-]+)\.html$/.exec(rel);
       if (m && m[1].toLowerCase() !== host) {
-        return Response.redirect('starfield://' + m[1].toLowerCase() + '/', 302);
+        return Response.redirect('ces://' + m[1].toLowerCase() + '/', 302);
       }
 
       if (PAGES.has(host)) {
-        // 设置页子路由（starfield://settings/<section>）直接回落到 settings.html，由前端 Router 渲染
+        // 设置页子路由（ces://settings/<section>）直接回落到 settings.html，由前端 Router 渲染
         const section = /^\/([a-z0-9_-]+)\/?$/i.exec(p);
         if (host === 'settings' && section && isSettingsSection(section[1].toLowerCase())) {
           return fileResponse(path.join(RENDERER, 'pages', 'settings.html'));
@@ -258,9 +258,9 @@ function makeHandler(api: ApiHandler) {
 export function registerProtocol(api: ApiHandler): void {
   const handler = makeHandler(api);
   // 协议处理器是按 session 注册的：默认 session 给外壳用，
-  // 独立的 persist 分区给标签页用，无痕分区也要一份，否则标签页加载不了 starfield://
+  // 独立的 persist 分区给标签页用，无痕分区也要一份，否则标签页加载不了 ces://
   protocol.handle(SCHEME, handler);
-  for (const partition of ['persist:starfield', 'incognito-starfield']) {
+  for (const partition of ['persist:ces', 'incognito-ces']) {
     try {
       const ses = session.fromPartition(partition);
       if (ses && ses.protocol) ses.protocol.handle(SCHEME, handler);

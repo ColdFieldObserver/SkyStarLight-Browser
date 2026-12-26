@@ -1,4 +1,4 @@
-// 收藏对话框：一个居中的独立透明小窗（内容区是原生 WebContentsView，画在外壳里会被盖住）
+﻿// 收藏对话框：一个居中的独立透明小窗（内容区是原生 WebContentsView，画在外壳里会被盖住）
 import { BrowserWindow } from 'electron';
 import path from 'node:path';
 import { getTheme } from './store/settings';
@@ -80,7 +80,7 @@ export function openBookmark(win: BrowserWindow | null, info: BookmarkDialogInfo
     // 首帧就带正确深浅主题，避免先按浅色画一帧再切深色造成的闪烁
     '&theme=' +
     encodeURIComponent(JSON.stringify(getTheme()));
-  dlg.loadURL('starfield://bookmark/' + q);
+  dlg.loadURL('ces://bookmark/' + q);
   dlg.once('ready-to-show', () => {
     if (!dlg || dlg.isDestroyed()) return;
     dlg.show();

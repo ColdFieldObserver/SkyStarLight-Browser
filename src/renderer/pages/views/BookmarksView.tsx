@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { Button, makeStyles, tokens } from '@fluentui/react-components';
 import { apiGet, apiPost } from '@/api';
 import {
@@ -54,7 +54,7 @@ export default function BookmarksView() {
     <PageRoot>
       <Wrap>
         <PageHead title="书签" hint={'共 ' + items.length + ' 个'}>
-          <Button appearance="primary" onClick={() => (location.href = 'starfield://newtab/')}>
+          <Button appearance="primary" onClick={() => (location.href = 'ces://newtab/')}>
             打开新标签页
           </Button>
         </PageHead>

@@ -1,11 +1,11 @@
-import { session } from 'electron';
+﻿import { session } from 'electron';
 import type { Session, WebContents } from 'electron';
 import * as downloads from './store/downloads';
 import * as settings from './store/settings';
 import type { PermissionLogItem } from '@shared/types';
 
-export const PERSIST = 'persist:starfield';
-export const INCOGNITO_PARTITION = 'incognito-starfield';
+export const PERSIST = 'persist:ces';
+export const INCOGNITO_PARTITION = 'incognito-ces';
 
 let ses: Session | null = null;
 let incognitoSes: Session | null = null;

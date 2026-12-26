@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentType } from 'react';
+﻿import { useEffect, useState, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../styles/global.css';
 import { AppThemeProvider } from '@/theme';
@@ -35,7 +35,7 @@ function PagesRoot({ initialTheme }: { initialTheme: Theme | null }) {
 
   useEffect(() => {
     // 主题页改了深浅模式后主进程会推 page:theme，这里跟着更新
-    const off = window.starfieldPage?.onTheme((next) => setTheme(next));
+    const off = window.cesPage?.onTheme((next) => setTheme(next));
     return () => off?.();
   }, []);
 

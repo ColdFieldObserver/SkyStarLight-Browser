@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron';
+﻿import { contextBridge, ipcRenderer } from 'electron';
 import type { IpcRendererEvent } from 'electron';
 import type { StateSnapshot, Theme, UiCommand } from '@shared/types';
 
@@ -54,7 +54,7 @@ ipcRenderer.on('dialog:shown', () => {
   }
 });
 
-contextBridge.exposeInMainWorld('starfield', {
+contextBridge.exposeInMainWorld('ces', {
   action: (name: string, payload?: Record<string, unknown>) =>
     ipcRenderer.invoke('ui:action', name, payload || {}),
   chromeHeight: (h: number, side?: number) => ipcRenderer.send('ui:chrome-height', h, side),

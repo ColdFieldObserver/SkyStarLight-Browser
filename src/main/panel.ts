@@ -1,4 +1,4 @@
-import { BrowserWindow, ipcMain, screen } from 'electron';
+﻿import { BrowserWindow, ipcMain, screen } from 'electron';
 import path from 'node:path';
 import * as debug from './debug';
 import { getTheme } from './store/settings';
@@ -141,7 +141,7 @@ function ensurePanel(win: BrowserWindow | null): Promise<BrowserWindow> {
 
   panelReady = new Promise<BrowserWindow>((resolve) => {
     panel?.webContents.once('did-finish-load', () => resolve(panel as BrowserWindow));
-    panel?.loadURL('starfield://app/panel/index.html');
+    panel?.loadURL('ces://app/panel/index.html');
   });
 
   panel.on('blur', () => {

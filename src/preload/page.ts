@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron';
+﻿import { contextBridge, ipcRenderer } from 'electron';
 import type { IpcRendererEvent } from 'electron';
 import type { Theme } from '@shared/types';
 
@@ -23,9 +23,9 @@ declare const document: {
   ): void;
 };
 
-// 标签页的 WebContentsView 也会加载外站页面：只有 starfield:// 内部页才挂桥，
+// 标签页的 WebContentsView 也会加载外站页面：只有 ces:// 内部页才挂桥，
 // 外站脚本拿不到浏览器内部通道，也少一个可被探测的全局对象。
-const IS_INTERNAL = typeof location !== 'undefined' && location.protocol === 'starfield:';
+const IS_INTERNAL = typeof location !== 'undefined' && location.protocol === 'ces:';
 
 const themeHandlers = new Set<(theme: Theme) => void>();
 
@@ -55,7 +55,7 @@ ipcRenderer.on('status:url', (_event: IpcRendererEvent, url: unknown) => {
 });
 
 if (IS_INTERNAL) {
-  contextBridge.exposeInMainWorld('starfieldPage', {
+  contextBridge.exposeInMainWorld('cesPage', {
     onTheme: (fn: (theme: Theme) => void) => {
       themeHandlers.add(fn);
       return () => themeHandlers.delete(fn);

@@ -1,5 +1,5 @@
-appId: com.starfield.browser
-productName: StarField Browser
+﻿appId: com.ces.browser
+productName: CES Browser
 copyright: Copyright © 2026 ColdFieldObserver
 directories:
   output: dist
@@ -25,13 +25,13 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: StarField Browser
+  shortcutName: CES Browser
   deleteAppDataOnUninstall: false
 linux:
   icon: build/icon.png
   category: Network
   maintainer: ColdFieldObserver
-  synopsis: StarField 浏览器
+  synopsis: CES 浏览器
   description: 基于 Electron + React + Fluent UI 的定制浏览器，外壳自绘、内核不动。
   target:
     - target: AppImage

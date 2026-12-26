@@ -1,8 +1,8 @@
-import { contextBridge, ipcRenderer } from 'electron';
+﻿import { contextBridge, ipcRenderer } from 'electron';
 import type { IpcRendererEvent } from 'electron';
 import type { PanelPayload } from '@shared/types';
 
-contextBridge.exposeInMainWorld('starfieldPanel', {
+contextBridge.exposeInMainWorld('cesPanel', {
   onItems: (fn: (payload: PanelPayload) => void) => {
     const listener = (_event: IpcRendererEvent, payload: PanelPayload) => fn(payload);
     ipcRenderer.on('panel:items', listener);

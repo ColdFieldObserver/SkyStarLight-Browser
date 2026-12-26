@@ -1,4 +1,4 @@
-import fs from 'node:fs';
+﻿import fs from 'node:fs';
 import path from 'node:path';
 import { app } from 'electron';
 import type { Bookmark } from '@shared/types';
@@ -41,7 +41,7 @@ export function add(input: {
   folder?: string;
 }): Bookmark | null {
   const { url, title, favicon, folder } = input;
-  if (!url || url.startsWith('starfield://')) return null;
+  if (!url || url.startsWith('ces://')) return null;
   const exist = items.find((b) => b.url === url);
   if (exist) {
     if (folder && exist.folder !== folder) {

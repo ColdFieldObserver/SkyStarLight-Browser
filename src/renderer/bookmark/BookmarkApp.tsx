@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Button,
   Input,
@@ -170,14 +170,14 @@ function BookmarkInner({ entered }: { entered: boolean }) {
   const folderText = (newFolderOpen ? newFolder.trim() : '') || folder;
 
   const close = useCallback(() => {
-    void window.starfield?.action('dialog.close');
+    void window.ces?.action('dialog.close');
   }, []);
 
   const save = useCallback(async () => {
     if (flyingRef.current) return;
     flyingRef.current = true;
     setFlying(true);
-    await window.starfield?.action('bookmark.save', {
+    await window.ces?.action('bookmark.save', {
       url,
       title: name.trim() || title,
       favicon,
@@ -316,14 +316,14 @@ export default function BookmarkApp() {
         if (alive) setTheme(t);
       })
       .catch(() => undefined);
-    const off = window.starfield?.onTheme((t) => setTheme(t));
+    const off = window.ces?.onTheme((t) => setTheme(t));
     return () => {
       alive = false;
       off?.();
     };
   }, []);
 
-  useEffect(() => window.starfield?.onDialogShown(() => setEntered(true)), []);
+  useEffect(() => window.ces?.onDialogShown(() => setEntered(true)), []);
 
   return (
     <AppThemeProvider theme={theme} transparent>

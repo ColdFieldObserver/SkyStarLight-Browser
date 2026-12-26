@@ -1,4 +1,4 @@
-// 自更新：查 GitHub Release → 走加速镜像下载安装包 → 静默覆盖安装
+﻿// 自更新：查 GitHub Release → 走加速镜像下载安装包 → 静默覆盖安装
 // 不做代码签名，Windows 蓝色 SmartScreen 提示不管它（覆盖安装会保留用户数据）
 import fs from 'node:fs';
 import path from 'node:path';
@@ -91,7 +91,7 @@ export async function check(): Promise<UpdateCheckResult> {
   const j = res.data;
   const latest = String(j.tag_name || '').replace(/^v/, '');
   const assets = Array.isArray(j.assets) ? j.assets : [];
-  // 找 Windows 安装包（StarField Browser-<ver>-x64.exe）
+  // 找 Windows 安装包（CES Browser-<ver>-x64.exe）
   const setup =
     assets.find((a) => /\.exe$/i.test(a.name) && /x64/i.test(a.name)) ||
     assets.find((a) => /\.exe$/i.test(a.name)) ||

@@ -1,4 +1,4 @@
-// 生成 Fluent 风格应用图标：蓝色渐变圆角方块 + 四角星光
+﻿// 生成 Fluent 风格应用图标：蓝色渐变圆角方块 + 四角星光
 // 纯 Node 实现 PNG 编码，不依赖图像库或 ffmpeg
 import fs from 'node:fs';
 import path from 'node:path';
@@ -88,7 +88,7 @@ const png = Buffer.concat([
   chunk('IEND', Buffer.alloc(0)),
 ]);
 
-for (const rel of ['build/icon.png', 'assets/brand/starfield.png']) {
+for (const rel of ['build/icon.png', 'assets/brand/ces.png']) {
   const file = path.join(root, rel);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, png);

@@ -1,8 +1,8 @@
-import fs from 'node:fs';
+﻿import fs from 'node:fs';
 import path from 'node:path';
 import type { WebContents } from 'electron';
 
-export const enabled = !!process.env.STARFIELD_DEBUG;
+export const enabled = !!process.env.CES_DEBUG;
 
 export function logConsole(wc: WebContents | null | undefined, tag: string): void {
   if (!enabled || !wc) return;

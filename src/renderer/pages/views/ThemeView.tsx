@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import {
   Button,
   Input,
@@ -591,7 +591,7 @@ export default function ThemeView() {
               </Grow>
               <div className={s.previewTags}>
                 <Tag tone="brand">Fluent UI</Tag>
-                <Tag>StarField Fluent</Tag>
+                <Tag>CES Fluent</Tag>
               </div>
             </div>
           </Card>

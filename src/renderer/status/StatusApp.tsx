@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { AppThemeProvider } from '@/theme';
 import type { Theme } from '@shared/types';
@@ -63,8 +63,8 @@ export default function StatusApp() {
   const [shown, setShown] = useState(false);
 
   useEffect(() => {
-    const offTheme = window.starfieldPage?.onTheme(setTheme);
-    const offUrl = window.starfieldPage?.onLinkUrl((url) => {
+    const offTheme = window.cesPage?.onTheme(setTheme);
+    const offUrl = window.cesPage?.onLinkUrl((url) => {
       if (url) setText(url);
       setShown(!!url);
     });

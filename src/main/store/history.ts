@@ -1,4 +1,4 @@
-import fs from 'node:fs';
+﻿import fs from 'node:fs';
 import path from 'node:path';
 import { app } from 'electron';
 import type { HistoryItem, HistorySite } from '@shared/types';
@@ -23,7 +23,7 @@ export function load(): HistoryItem[] {
 
 function isRecordable(url: string): boolean {
   if (!url) return false;
-  if (url.startsWith('starfield://')) return false;
+  if (url.startsWith('ces://')) return false;
   if (url.startsWith('devtools://')) return false;
   if (url.startsWith('about:')) return false;
   return /^https?:/i.test(url);

@@ -1,4 +1,4 @@
-import { BrowserWindow } from 'electron';
+﻿import { BrowserWindow } from 'electron';
 import path from 'node:path';
 import * as debug from './debug';
 import { getTheme } from './store/settings';
@@ -136,7 +136,7 @@ function ensure(win: BrowserWindow): StatusEntry | null {
 
   // 首帧就带正确深浅主题，避免先按浅色画一帧再切深色造成闪烁
   s.loadURL(
-    'starfield://app/status/index.html?theme=' + encodeURIComponent(JSON.stringify(getTheme())),
+    'ces://app/status/index.html?theme=' + encodeURIComponent(JSON.stringify(getTheme())),
   );
   return entry;
 }

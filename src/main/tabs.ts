@@ -1,4 +1,4 @@
-import { WebContentsView } from 'electron';
+﻿import { WebContentsView } from 'electron';
 import type { BrowserWindow, WebContents } from 'electron';
 import path from 'node:path';
 import * as sessionMod from './session';
@@ -47,12 +47,12 @@ export function viewSourceUrl(url: string): string | null {
 
 export function displayUrl(url: string): string {
   if (!url) return '';
-  if (url === 'starfield://newtab' || url === 'starfield://app/pages/newtab.html')
-    return 'starfield://newtab';
-  const internal = /^starfield:\/\/([^/?#]+)\/?$/.exec(url);
-  if (internal) return 'starfield://' + internal[1];
-  const paged = /^starfield:\/\/app\/pages\/([^/?#]+?)(\.html)?([?#].*)?$/.exec(url);
-  if (paged) return 'starfield://' + paged[1];
+  if (url === 'ces://newtab' || url === 'ces://app/pages/newtab.html')
+    return 'ces://newtab';
+  const internal = /^ces:\/\/([^/?#]+)\/?$/.exec(url);
+  if (internal) return 'ces://' + internal[1];
+  const paged = /^ces:\/\/app\/pages\/([^/?#]+?)(\.html)?([?#].*)?$/.exec(url);
+  if (paged) return 'ces://' + paged[1];
   return url;
 }
 
@@ -154,7 +154,7 @@ function isRootFaviconGuess(icon: string, pageUrl: string): boolean {
 export function looksLikeUrl(input: string): boolean {
   const s = input.trim();
   if (!s) return false;
-  if (/^(starfield|https?|file|ftp|about|chrome|devtools|view-source):/i.test(s)) return true;
+  if (/^(ces|https?|file|ftp|about|chrome|devtools|view-source):/i.test(s)) return true;
   if (/\s/.test(s)) return false;
   if (/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(s)) return true;
   if (/^[\w-]+(\.[\w-]+)+(:\d+)?([/?#].*)?$/.test(s)) return true;
@@ -165,7 +165,7 @@ export function toUrl(input: string): string | null {
   const s = input.trim();
   if (!s) return null;
   if (looksLikeUrl(s)) {
-    if (/^(starfield|https?|file|ftp|about|chrome|devtools|view-source):/i.test(s)) return s;
+    if (/^(ces|https?|file|ftp|about|chrome|devtools|view-source):/i.test(s)) return s;
     return 'http://' + s;
   }
   const theme = settings.getTheme();
@@ -220,8 +220,8 @@ export class TabManager {
   }
 
   sleepPolicy(): number {
-    if (process.env.STARFIELD_SLEEP_MIN) {
-      const m = Number(process.env.STARFIELD_SLEEP_MIN);
+    if (process.env.CES_SLEEP_MIN) {
+      const m = Number(process.env.CES_SLEEP_MIN);
       if (Number.isFinite(m)) return m; // 调试用：直接指定分钟数
     }
     if (settings.getSetting('sleepTabs') === false) return 0;
@@ -240,7 +240,7 @@ export class TabManager {
   }
 
   create(opts: { url?: string; index?: number; activate?: boolean } = {}): TabRecord {
-    const url = opts.url || 'starfield://newtab';
+    const url = opts.url || 'ces://newtab';
     const view = this.newView();
 
     const tab: TabRecord = {
@@ -254,7 +254,7 @@ export class TabManager {
       loading: false,
       canGoBack: false,
       canGoForward: false,
-      isInternal: url.startsWith('starfield://'),
+      isInternal: url.startsWith('ces://'),
       error: null,
       hibernated: false,
       scrollY: 0,
@@ -517,7 +517,7 @@ export class TabManager {
     const now = Date.now();
     for (const tab of this.tabs.slice()) {
       if (tab.id === this.activeId || tab.hibernated || !tab.view) continue;
-      if (!tab.url || tab.url.startsWith('starfield://')) continue;
+      if (!tab.url || tab.url.startsWith('ces://')) continue;
       if (now - (tab.lastActiveAt || 0) < limit) continue;
       this.discard(tab).catch(() => {});
     }
@@ -599,7 +599,7 @@ export class TabManager {
         tab.favicon = null;
         tab.faviconDeclared = false;
       }
-      tab.isInternal = url.startsWith('starfield://');
+      tab.isInternal = url.startsWith('ces://');
       this.updateNav(tab);
       if (this.recordHistory && /^https?:/i.test(url)) history.add(url, tab.title);
       this.changed();
@@ -617,17 +617,17 @@ export class TabManager {
     wc.on('did-fail-load', (_e, code, desc, url, isMainFrame) => {
       if (!isMainFrame) return;
       if (code === -3) return;
-      if (url.startsWith('starfield://')) return;
+      if (url.startsWith('ces://')) return;
       tab.error = { code, desc, url };
       tab.display = url;
-      const target = `starfield://error/?url=${encodeURIComponent(url)}&code=${code}&desc=${encodeURIComponent(desc || '')}`;
+      const target = `ces://error/?url=${encodeURIComponent(url)}&code=${code}&desc=${encodeURIComponent(desc || '')}`;
       if (tab.view) tab.view.webContents.loadURL(target).catch(() => {});
       this.changed();
     });
 
     wc.on('render-process-gone', () => {
       tab.error = { code: -1, desc: 'render-process-gone', url: tab.url };
-      const target = `starfield://error/?url=${encodeURIComponent(tab.url)}&code=-1&desc=${encodeURIComponent('页面崩溃了')}`;
+      const target = `ces://error/?url=${encodeURIComponent(tab.url)}&code=-1&desc=${encodeURIComponent('页面崩溃了')}`;
       if (tab.view) tab.view.webContents.loadURL(target).catch(() => {});
       this.changed();
     });
@@ -637,7 +637,7 @@ export class TabManager {
     });
 
     wc.setWindowOpenHandler(({ url }) => {
-      if (/^(https?|starfield):/i.test(url)) {
+      if (/^(https?|ces):/i.test(url)) {
         this.create({ url, activate: true });
       }
       return { action: 'deny' };

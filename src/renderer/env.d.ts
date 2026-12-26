@@ -1,9 +1,9 @@
-/// <reference types="vite/client" />
+﻿/// <reference types="vite/client" />
 import type { PanelPayload, StateSnapshot, Theme, UiCommand } from '@shared/types';
 
 declare global {
   interface Window {
-    starfield?: {
+    ces?: {
       action: <T = unknown>(name: string, payload?: Record<string, unknown>) => Promise<T>;
       chromeHeight: (h: number, side?: number) => void;
       ready: () => void;
@@ -13,14 +13,14 @@ declare global {
       onDialogShown: (fn: () => void) => () => void;
       platform: string;
     };
-    starfieldPanel?: {
+    cesPanel?: {
       onItems: (fn: (payload: PanelPayload) => void) => () => void;
       onClear: (fn: () => void) => () => void;
       pick: (index: number) => void;
       close: () => void;
       rendered: (height: number, seq?: number) => void;
     };
-    starfieldPage?: {
+    cesPage?: {
       onTheme: (fn: (theme: Theme) => void) => () => void;
       onLinkUrl: (fn: (url: string) => void) => () => void;
     };

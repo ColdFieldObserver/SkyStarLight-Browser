@@ -1,5 +1,5 @@
-{
-  "name": "StarField Fluent",
+﻿{
+  "name": "CES Fluent",
   "appearance": {
     "mode": "system",
     "accent": "#0f6cbd"
@@ -12,6 +12,6 @@
       "google": "https://www.google.com/search?q=%s",
       "sogou": "https://www.sogou.com/web?query=%s"
     },
-    "homepage": "starfield://newtab"
+    "homepage": "ces://newtab"
   }
 }

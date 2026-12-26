@@ -1,8 +1,8 @@
-{
-  "name": "starfield-browser",
-  "productName": "StarField Browser",
+﻿{
+  "name": "ces-browser",
+  "productName": "CES Browser",
   "version": "0.1.0",
-  "description": "StarField Browser - 基于 Electron + Vite + React + TypeScript + Fluent UI 的定制浏览器外壳",
+  "description": "CES Browser - 基于 Electron + Vite + React + TypeScript + Fluent UI 的定制浏览器外壳",
   "main": "out/main/index.js",
   "author": "ColdFieldObserver",
   "license": "MIT",
